@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/glove_data_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/patient_recording_widgets.dart';
 import 'connection_screen.dart';
 import 'live_hand_screen.dart';
+import 'patient_assignment_screen.dart';
 import 'progress_screen.dart';
 import 'session_screen.dart';
 import 'settings_screen.dart';
@@ -26,7 +28,11 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb && !context.select((GloveDataProvider p) => p.isConnected)) {
+    final (connected, needsPatient) = context.select(
+      (GloveDataProvider p) => (p.isConnected, p.needsPatient),
+    );
+    if (needsPatient) return const PatientAssignmentScreen();
+    if (!kIsWeb && !connected) {
       return const ConnectionScreen();
     }
     final wide = kIsWeb && MediaQuery.sizeOf(context).width >= 980;
@@ -95,7 +101,18 @@ class _AppShellState extends State<AppShell> {
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ],
-          Expanded(key: const ValueKey('app-pages'), child: pages),
+          Expanded(
+            key: const ValueKey('app-pages'),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  const PatientRecordingStatus(),
+                  Expanded(child: pages),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: wide

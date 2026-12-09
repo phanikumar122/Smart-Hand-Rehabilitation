@@ -314,6 +314,181 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webStoredInBrowser => 'Stored in this browser';
 
   @override
+  String get assignPatient => 'Patient intake';
+
+  @override
+  String get assignPatientHint =>
+      'Glove connected. Save the patient details to start recording.';
+
+  @override
+  String get patientId => 'Patient ID';
+
+  @override
+  String get patientIdFormat =>
+      'Enter 1–64 letters (A–Z), digits, dots, hyphens, or underscores.';
+
+  @override
+  String get beginPatientRecording => 'Save and start recording';
+
+  @override
+  String get patientDetails => 'Patient details';
+
+  @override
+  String get patientName => 'Full name';
+
+  @override
+  String get patientPhone => 'Phone number';
+
+  @override
+  String get patientArea => 'Area / locality';
+
+  @override
+  String get patientCity => 'City';
+
+  @override
+  String get patientState => 'State';
+
+  @override
+  String get patientCareTeam => 'Care contacts';
+
+  @override
+  String get patientCareTeamHint =>
+      'Add the people involved in this patient’s care, when applicable.';
+
+  @override
+  String get familyMemberName => 'Helping family member’s name';
+
+  @override
+  String get familyMemberPhone => 'Family member’s phone';
+
+  @override
+  String get physiotherapistName => 'Physiotherapist’s name';
+
+  @override
+  String get physiotherapistPhone => 'Physiotherapist’s phone';
+
+  @override
+  String get previousDoctorName => 'Previous supervising doctor’s name';
+
+  @override
+  String get loadPatientDetails => 'Load saved details';
+
+  @override
+  String get patientProfileNotFound =>
+      'New patient profile. Enter the details below.';
+
+  @override
+  String get patientProfileLoadFailed =>
+      'Couldn’t load the patient details. Try again.';
+
+  @override
+  String get patientProfileConflict =>
+      'Load the saved details for this ID and confirm the patient before recording.';
+
+  @override
+  String get patientFieldRequired => 'Enter a value.';
+
+  @override
+  String get patientInvalidText => 'Enter valid text.';
+
+  @override
+  String get patientInvalidPhone => 'Enter a phone number with 7–15 digits.';
+
+  @override
+  String get patientContactNeedsName => 'Enter the contact’s name as well.';
+
+  @override
+  String get reviewPatientFields => 'Review the highlighted fields above.';
+
+  @override
+  String get patientStartFailed =>
+      'Couldn’t start the recording. Check the database service and try again.';
+
+  @override
+  String patientRecordingActive(String patientId) {
+    return 'Recording for patient $patientId';
+  }
+
+  @override
+  String get patientSavingReadings =>
+      'Saving patient readings. Keep this app open.';
+
+  @override
+  String get patientSaveDelayed =>
+      'Database save delayed. Keep this app open while it retries.';
+
+  @override
+  String get patientHistory => 'Patient history';
+
+  @override
+  String get loadPatientHistory => 'Load recordings';
+
+  @override
+  String get exportFile => 'Export file';
+
+  @override
+  String get exportingPatientReadings => 'Exporting…';
+
+  @override
+  String get patientExportReady => 'Hand readings export ready.';
+
+  @override
+  String get patientExportFailed => 'Couldn’t export the readings. Try again.';
+
+  @override
+  String get noPatientRecordings => 'No saved recordings for this patient ID.';
+
+  @override
+  String get reanalyze => 'Reanalyze';
+
+  @override
+  String get reanalysisTitle => 'Recording analysis';
+
+  @override
+  String get analysisFailed => 'Couldn’t load the analysis. Try again.';
+
+  @override
+  String get currentRecording => 'Selected recording';
+
+  @override
+  String get previousRecording => 'Previous recording';
+
+  @override
+  String get openRecording => 'Open recording';
+
+  @override
+  String get peakGripAdc => 'Peak grip (ADC)';
+
+  @override
+  String get averageGripAdc => 'Average grip (ADC)';
+
+  @override
+  String get calibratedReadings => 'Calibrated readings';
+
+  @override
+  String get analysisCalibrationHint =>
+      'Movement averages use readings with confirmed calibration.';
+
+  @override
+  String get timedExercise => 'Timed exercise';
+
+  @override
+  String get startExercise => 'Start exercise';
+
+  @override
+  String get stopExercise => 'Stop exercise';
+
+  @override
+  String get timedExerciseHint =>
+      'The exercise timer runs inside the current patient recording.';
+
+  @override
+  String get localSessionHistory => 'Earlier local sessions';
+
+  @override
+  String get mysqlPatientData => 'Patient recordings in MySQL';
+
+  @override
   String get bluetoothEnabled => 'Bluetooth enabled';
 
   @override

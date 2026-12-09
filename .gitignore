@@ -48,3 +48,8 @@ desktop.ini
 *.apk
 *.aab
 *.ipa
+
+# Local database and API files
+server/node_modules/
+database/.local/
+database/exports/

@@ -9,6 +9,7 @@ import '../models/sensor_data.dart';
 import '../providers/glove_data_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
+import 'patient_history_view.dart';
 import 'session_history_view.dart';
 
 class ProgressScreen extends StatefulWidget {
@@ -23,7 +24,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasLiveData = context.watch<GloveDataProvider>().currentData != null;
+    final provider = context.watch<GloveDataProvider>();
+    final hasLiveData = provider.currentData != null;
+    final patientStore = provider.patientRecorder?.store;
     return Scaffold(
       body: ResponsivePage(
         child: Column(
@@ -42,7 +45,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ButtonSegment(
                     value: 1,
                     icon: Icon(Icons.history_rounded),
-                    label: Text(context.strings.sessions),
+                    label: Text(
+                      patientStore == null
+                          ? context.strings.sessions
+                          : context.strings.patientHistory,
+                    ),
                   ),
                 ],
                 selected: {_section},
@@ -63,6 +70,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             title: context.strings.noSignal,
                             message: context.strings.connectForTrends,
                           )
+                  : patientStore != null
+                  ? PatientHistoryView(
+                      store: patientStore,
+                      activePatient: provider.patientId,
+                    )
                   : const SessionHistoryView(
                       key: ValueKey('sessions'),
                       embedded: true,

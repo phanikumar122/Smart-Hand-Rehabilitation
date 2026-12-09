@@ -7,21 +7,32 @@ import 'package:flutter_classic_bluetooth/flutter_classic_bluetooth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/sensor_data.dart';
+import '../models/patient_recording.dart';
+import '../models/patient_profile.dart';
 import '../models/rehab_session.dart';
 import '../models/firmware_status.dart';
 import '../services/glove_connection.dart';
+import '../services/patient_recorder.dart';
+import '../services/patient_store.dart';
 import '../services/storage_service.dart';
 
 class CommandSuperseded implements Exception {
   const CommandSuperseded();
 }
 
+enum PatientStartFailure { database, profileConflict }
+
 class GloveDataProvider extends ChangeNotifier {
-  GloveDataProvider({this.connector = connectGlove, DateTime Function()? now})
-    : _now = now ?? DateTime.now {
+  GloveDataProvider({
+    this.connector = connectGlove,
+    this.patientRecorder,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
     settingsReady = _loadSettings();
+    patientRecorder?.addListener(_notify);
   }
   final GloveConnector connector;
+  final PatientRecorder? patientRecorder;
   final DateTime Function() _now;
   final StorageService _storageService = StorageService();
   late final Future<void> settingsReady;
@@ -53,6 +64,10 @@ class GloveDataProvider extends ChangeNotifier {
   Future<void>? _nativeWrite;
   bool _legacyFirmware = false;
   bool _supportsProtocol = false;
+  bool _assigningPatient = false;
+  PatientStartFailure? _patientStartFailure;
+  ({PatientRecordingRef recording, PatientProfile profile})? _draftIntake;
+  PatientRecordingRef? _exerciseRecording;
   _PendingCommand? _pending;
   Completer<void>? _sensorWindow;
   Timer? _statusTimer;
@@ -80,6 +95,11 @@ class GloveDataProvider extends ChangeNotifier {
   ].contains(_calibrationPhase);
 
   bool get isConnected => _connection != null;
+  String? get patientId => patientRecorder?.active?.patientId;
+  bool get needsPatient =>
+      patientRecorder != null && isConnected && patientId == null;
+  bool get assigningPatient => _assigningPatient;
+  PatientStartFailure? get patientStartFailure => _patientStartFailure;
   bool get isConnecting => _isConnecting;
   bool get autoReconnect => _autoReconnect;
   bool get isReconnecting => _reconnecting || _reconnectTimer != null;
@@ -108,6 +128,7 @@ class GloveDataProvider extends ChangeNotifier {
       (calibrationValid && _calibrationPhase == CalibrationPhase.idle);
   bool get canStartSession =>
       hasLiveData &&
+      !needsPatient &&
       _measurementReady &&
       !_isSessionActive &&
       !_isSavingSession &&
@@ -138,7 +159,7 @@ class GloveDataProvider extends ChangeNotifier {
     if (!enabled) {
       _reconnectTimer?.cancel();
       _reconnectTimer = null;
-      if (_reconnecting) {
+      if (_reconnecting && !isConnected) {
         _generation++;
         _isConnecting = false;
         _reconnecting = false;
@@ -160,6 +181,64 @@ class GloveDataProvider extends ChangeNotifier {
     return _connect(device);
   }
 
+  Future<bool> assignPatient(PatientProfile profile) async {
+    final recorder = patientRecorder;
+    if (_disposed ||
+        recorder == null ||
+        !needsPatient ||
+        _isConnecting ||
+        _assigningPatient ||
+        !profile.isValid) {
+      return false;
+    }
+    if (recorder.atCapacity) {
+      _patientStartFailure = PatientStartFailure.database;
+      _notify();
+      return false;
+    }
+
+    final generation = _generation;
+    final draft = _draftIntake;
+    final recording =
+        draft != null &&
+            draft.profile.patientId == profile.patientId &&
+            mapEquals(draft.profile.toJson(), profile.toJson())
+        ? draft.recording
+        : PatientRecordingRef.create(profile.patientId);
+    if (draft != null && draft.recording != recording) {
+      recorder.sealDraft(draft.recording);
+    }
+    _draftIntake = (recording: recording, profile: profile);
+    _assigningPatient = true;
+    _patientStartFailure = null;
+    _notify();
+    try {
+      await recorder.store.open(recording, profile);
+      if (_disposed || generation != _generation || !isConnected) return false;
+      // A partial line already in the buffer started before patient assignment.
+      if (_buffer.isNotEmpty) {
+        _buffer.clear();
+        _discardFrame = true;
+      }
+      _draftIntake = null;
+      recorder.activate(recording);
+      return true;
+    } catch (error) {
+      if (generation == _generation) {
+        _patientStartFailure =
+            error is PatientStoreException && error.code == 'profile_conflict'
+            ? PatientStartFailure.profileConflict
+            : PatientStartFailure.database;
+      }
+      return false;
+    } finally {
+      if (generation == _generation) {
+        _assigningPatient = false;
+        _notify();
+      }
+    }
+  }
+
   Future<bool> _connect(BtcDevice device) async {
     final generation = ++_generation;
     _isConnecting = true;
@@ -173,18 +252,34 @@ class GloveDataProvider extends ChangeNotifier {
       }
       _connection = connection;
       _connectedDevice = device;
+      if (patientRecorder != null) {
+        _sessionMessage = null;
+        _sessionStartTime = null;
+        _sessionElapsed = Duration.zero;
+        _sessionReadingCount = 0;
+      }
       _reconnectAttempts = 0;
       _buffer.clear();
       _discardFrame = false;
+      void lost([Object? error]) {
+        if (generation == _generation && identical(_connection, connection)) {
+          _linkLost(device, error);
+        }
+      }
+
       _inputSubscription = connection.input.listen(
-        _onDataReceived,
-        onDone: () => _linkLost(device),
-        onError: (Object error) => _linkLost(device, error),
+        (bytes) {
+          if (generation == _generation && identical(_connection, connection)) {
+            _onDataReceived(bytes);
+          }
+        },
+        onDone: lost,
+        onError: (Object error) => lost(error),
         cancelOnError: true,
       );
       _stateSubscription = connection.states.listen((state) {
-        if (state == BtcConnectionState.disconnected) _linkLost(device);
-      }, onError: (Object error) => _linkLost(device, error));
+        if (state == BtcConnectionState.disconnected) lost();
+      }, onError: (Object error) => lost(error));
       _watchdog = Timer.periodic(const Duration(milliseconds: 500), (_) {
         if (!hasLiveData) {
           _currentData = null;
@@ -311,6 +406,10 @@ class GloveDataProvider extends ChangeNotifier {
     _inputSubscription = null;
     _stateSubscription = null;
     _connectedDevice = null;
+    patientRecorder?.endLink(draft: _draftIntake?.recording);
+    _draftIntake = null;
+    _assigningPatient = false;
+    _patientStartFailure = null;
     _currentData = null;
     _lastPacket = null;
     _history.clear();
@@ -331,6 +430,7 @@ class GloveDataProvider extends ChangeNotifier {
       _connectionError = error.toString();
     }
     await sessionEnd;
+    await patientRecorder?.flush();
     _notify();
   }
 
@@ -340,6 +440,7 @@ class GloveDataProvider extends ChangeNotifier {
       if (byte == 10) {
         if (!_discardFrame && _buffer.isNotEmpty) {
           _processLine(String.fromCharCodes(_buffer));
+          if (!isConnected) return;
         }
         _buffer.clear();
         _discardFrame = false;
@@ -365,12 +466,13 @@ class GloveDataProvider extends ChangeNotifier {
     }
     final data = SensorData.fromCsv(line, timestamp: _now());
     if (data == null) return;
+    _sensorWindow?.complete();
+    _sensorWindow = null;
+    if (needsPatient) return;
     if (_lastPacket case final previous?) {
       if (!_isFresh(data.timestamp, previous)) _invalidateMeasurement();
     }
     _lastPacket = data.timestamp;
-    _sensorWindow?.complete();
-    _sensorWindow = null;
     _currentData = data;
     _history.add(data);
     _pruneHistory();
@@ -383,6 +485,19 @@ class GloveDataProvider extends ChangeNotifier {
       _movementTotal +=
           data.thumb + data.index + data.middle + data.ring + data.pinky;
       _sessionReadingCount++;
+    }
+    final continueRecording =
+        patientRecorder?.add(
+          data,
+          calibrated:
+              !_legacyFirmware &&
+              _measurementReady &&
+              !(_pending?.payload.startsWith('CAL:') ?? false),
+        ) ??
+        true;
+    if (!continueRecording) {
+      unawaited(disconnect());
+      return;
     }
     _notify();
   }
@@ -401,6 +516,7 @@ class GloveDataProvider extends ChangeNotifier {
   bool startSession() {
     if (!canStartSession) return false;
     _isSessionActive = true;
+    _exerciseRecording = patientRecorder?.active;
     _sessionStartTime = _now();
     _lastSessionReading = null;
     _sessionElapsed = Duration.zero;
@@ -420,6 +536,9 @@ class GloveDataProvider extends ChangeNotifier {
 
   Future<bool> _stopSession({required bool interrupted}) async {
     if (!_isSessionActive || _sessionStartTime == null) return false;
+    final generation = _generation;
+    final recording = _exerciseRecording;
+    _exerciseRecording = null;
     _isSessionActive = false;
     _sessionTimer?.cancel();
     _sessionTimer = null;
@@ -444,13 +563,21 @@ class GloveDataProvider extends ChangeNotifier {
     _isSavingSession = true;
     _notify();
     try {
-      await _storageService.saveSession(session);
-      _sessionMessage = interrupted
-          ? 'Recording interrupted. Saved ${session.readingCount} readings.'
-          : 'Session saved (${session.readingCount} readings).';
+      if (recording == null) {
+        await _storageService.saveSession(session);
+      } else {
+        await patientRecorder!.store.saveExercise(recording, session);
+      }
+      if (recording == null || generation == _generation) {
+        _sessionMessage = interrupted
+            ? 'Recording interrupted. Saved ${session.readingCount} readings.'
+            : 'Session saved (${session.readingCount} readings).';
+      }
       return true;
     } catch (error) {
-      _sessionMessage = 'Could not save session: $error';
+      if (recording == null || generation == _generation) {
+        _sessionMessage = 'Could not save session: $error';
+      }
       return false;
     } finally {
       _isSavingSession = false;
@@ -872,6 +999,8 @@ class GloveDataProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     unawaited(disconnect());
+    patientRecorder?.removeListener(_notify);
+    patientRecorder?.dispose();
     super.dispose();
   }
 }

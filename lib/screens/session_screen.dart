@@ -17,6 +17,7 @@ class SessionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GloveDataProvider>();
+    final patientCapture = provider.patientRecorder != null;
     final seconds = provider.sessionElapsed.inSeconds;
     final time =
         '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -47,7 +48,12 @@ class SessionScreen extends StatelessWidget {
           slivers: [
             SliverToBoxAdapter(
               child: AppPageHeader(
-                title: context.strings.session,
+                title: patientCapture
+                    ? context.strings.timedExercise
+                    : context.strings.session,
+                subtitle: patientCapture && provider.patientId != null
+                    ? context.strings.timedExerciseHint
+                    : null,
                 trailing: StatusPill(
                   label: provider.isSessionActive
                       ? context.strings.recording
@@ -153,8 +159,12 @@ class SessionScreen extends StatelessWidget {
                           provider.isSavingSession
                               ? context.strings.saving
                               : provider.isSessionActive
-                              ? context.strings.stopSession
-                              : context.strings.startSession,
+                              ? (patientCapture
+                                    ? context.strings.stopExercise
+                                    : context.strings.stopSession)
+                              : (patientCapture
+                                    ? context.strings.startExercise
+                                    : context.strings.startSession),
                         ),
                         style: provider.isSessionActive
                             ? ElevatedButton.styleFrom(

@@ -315,6 +315,185 @@ class AppLocalizationsTe extends AppLocalizations {
   String get webStoredInBrowser => 'ఈ బ్రౌజర్‌లోనే భద్రపరచబడుతుంది';
 
   @override
+  String get assignPatient => 'రోగి నమోదు';
+
+  @override
+  String get assignPatientHint =>
+      'తొడుగు కనెక్ట్ అయింది. రికార్డింగ్ ప్రారంభించడానికి రోగి వివరాలను భద్రపరచండి.';
+
+  @override
+  String get patientId => 'రోగి ఐడీ';
+
+  @override
+  String get patientIdFormat =>
+      '1–64 అక్షరాలు (A–Z), అంకెలు, చుక్కలు, హైఫన్‌లు లేదా అండర్‌స్కోర్‌లను నమోదు చేయండి.';
+
+  @override
+  String get beginPatientRecording => 'భద్రపరచి రికార్డింగ్ ప్రారంభించండి';
+
+  @override
+  String get patientDetails => 'రోగి వివరాలు';
+
+  @override
+  String get patientName => 'పూర్తి పేరు';
+
+  @override
+  String get patientPhone => 'ఫోన్ నంబర్';
+
+  @override
+  String get patientArea => 'ప్రాంతం';
+
+  @override
+  String get patientCity => 'నగరం';
+
+  @override
+  String get patientState => 'రాష్ట్రం';
+
+  @override
+  String get patientCareTeam => 'సంరక్షణ సంప్రదింపులు';
+
+  @override
+  String get patientCareTeamHint =>
+      'వర్తించినప్పుడు ఈ రోగి సంరక్షణలో ఉన్నవారి వివరాలను జోడించండి.';
+
+  @override
+  String get familyMemberName => 'సహాయం చేసే కుటుంబ సభ్యుని పేరు';
+
+  @override
+  String get familyMemberPhone => 'కుటుంబ సభ్యుని ఫోన్';
+
+  @override
+  String get physiotherapistName => 'ఫిజియోథెరపిస్ట్ పేరు';
+
+  @override
+  String get physiotherapistPhone => 'ఫిజియోథెరపిస్ట్ ఫోన్';
+
+  @override
+  String get previousDoctorName => 'గతంలో పర్యవేక్షించిన వైద్యుని పేరు';
+
+  @override
+  String get loadPatientDetails => 'భద్రపరచిన వివరాలను చూడండి';
+
+  @override
+  String get patientProfileNotFound =>
+      'కొత్త రోగి ప్రొఫైల్. కింద వివరాలను నమోదు చేయండి.';
+
+  @override
+  String get patientProfileLoadFailed =>
+      'రోగి వివరాలను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get patientProfileConflict =>
+      'రికార్డింగ్‌కు ముందు ఈ ఐడీకి భద్రపరచిన వివరాలను లోడ్ చేసి రోగిని నిర్ధారించండి.';
+
+  @override
+  String get patientFieldRequired => 'వివరాన్ని నమోదు చేయండి.';
+
+  @override
+  String get patientInvalidText => 'చెల్లుబాటు అయ్యే వివరాన్ని నమోదు చేయండి.';
+
+  @override
+  String get patientInvalidPhone => '7–15 అంకెల ఫోన్ నంబర్‌ను నమోదు చేయండి.';
+
+  @override
+  String get patientContactNeedsName =>
+      'సంప్రదించే వ్యక్తి పేరును కూడా నమోదు చేయండి.';
+
+  @override
+  String get reviewPatientFields => 'పైన సూచించిన వివరాలను తనిఖీ చేయండి.';
+
+  @override
+  String get patientStartFailed =>
+      'రికార్డింగ్ ప్రారంభించలేకపోయాం. డేటాబేస్ సేవను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String patientRecordingActive(String patientId) {
+    return 'రోగి $patientId కోసం రికార్డింగ్';
+  }
+
+  @override
+  String get patientSavingReadings =>
+      'రోగి రీడింగులు భద్రపరుస్తున్నాం. యాప్‌ను తెరిచి ఉంచండి.';
+
+  @override
+  String get patientSaveDelayed =>
+      'డేటాబేస్‌లో భద్రపరచడం ఆలస్యమవుతోంది. మళ్లీ ప్రయత్నిస్తున్నప్పుడు యాప్‌ను తెరిచి ఉంచండి.';
+
+  @override
+  String get patientHistory => 'రోగి చరిత్ర';
+
+  @override
+  String get loadPatientHistory => 'రికార్డింగులను చూడండి';
+
+  @override
+  String get exportFile => 'ఫైల్‌ను ఎగుమతి చేయండి';
+
+  @override
+  String get exportingPatientReadings => 'ఎగుమతి జరుగుతోంది…';
+
+  @override
+  String get patientExportReady => 'చేతి రీడింగుల ఫైల్ సిద్ధంగా ఉంది.';
+
+  @override
+  String get patientExportFailed =>
+      'రీడింగులను ఎగుమతి చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get noPatientRecordings =>
+      'ఈ రోగి ఐడీకి భద్రపరచిన రికార్డింగులు లేవు.';
+
+  @override
+  String get reanalyze => 'మళ్లీ విశ్లేషించండి';
+
+  @override
+  String get reanalysisTitle => 'రికార్డింగ్ విశ్లేషణ';
+
+  @override
+  String get analysisFailed =>
+      'విశ్లేషణను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get currentRecording => 'ఎంచుకున్న రికార్డింగ్';
+
+  @override
+  String get previousRecording => 'మునుపటి రికార్డింగ్';
+
+  @override
+  String get openRecording => 'తెరిచి ఉన్న రికార్డింగ్';
+
+  @override
+  String get peakGripAdc => 'గరిష్ఠ పట్టు (ADC)';
+
+  @override
+  String get averageGripAdc => 'సగటు పట్టు (ADC)';
+
+  @override
+  String get calibratedReadings => 'క్రమాంకనం చేసిన రీడింగులు';
+
+  @override
+  String get analysisCalibrationHint =>
+      'సగటు కదలికకు క్రమాంకనం ధృవీకరించిన రీడింగులను ఉపయోగిస్తాం.';
+
+  @override
+  String get timedExercise => 'సమయంతో కూడిన వ్యాయామం';
+
+  @override
+  String get startExercise => 'వ్యాయామం ప్రారంభించండి';
+
+  @override
+  String get stopExercise => 'వ్యాయామం ఆపండి';
+
+  @override
+  String get timedExerciseHint =>
+      'వ్యాయామ టైమర్ ప్రస్తుత రోగి రికార్డింగ్‌లో నడుస్తుంది.';
+
+  @override
+  String get localSessionHistory => 'మునుపటి స్థానిక సెషన్లు';
+
+  @override
+  String get mysqlPatientData => 'MySQLలో రోగి రికార్డింగులు';
+
+  @override
   String get bluetoothEnabled => 'తీగలేని అనుసంధానం సిద్ధం';
 
   @override

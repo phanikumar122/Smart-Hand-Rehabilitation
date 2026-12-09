@@ -315,6 +315,181 @@ class AppLocalizationsHi extends AppLocalizations {
   String get webStoredInBrowser => 'इसी ब्राउज़र में सुरक्षित';
 
   @override
+  String get assignPatient => 'मरीज़ का पंजीकरण';
+
+  @override
+  String get assignPatientHint =>
+      'दस्ताना जुड़ गया है। रिकॉर्डिंग शुरू करने के लिए मरीज़ का विवरण सहेजें।';
+
+  @override
+  String get patientId => 'मरीज़ की आईडी';
+
+  @override
+  String get patientIdFormat =>
+      '1–64 अक्षर (A–Z), अंक, बिंदु, हाइफ़न या अंडरस्कोर दर्ज करें।';
+
+  @override
+  String get beginPatientRecording => 'सहेजें और रिकॉर्डिंग शुरू करें';
+
+  @override
+  String get patientDetails => 'मरीज़ का विवरण';
+
+  @override
+  String get patientName => 'पूरा नाम';
+
+  @override
+  String get patientPhone => 'फ़ोन नंबर';
+
+  @override
+  String get patientArea => 'इलाका';
+
+  @override
+  String get patientCity => 'शहर';
+
+  @override
+  String get patientState => 'राज्य';
+
+  @override
+  String get patientCareTeam => 'देखभाल के संपर्क';
+
+  @override
+  String get patientCareTeamHint =>
+      'मरीज़ की देखभाल में शामिल लोगों का विवरण दें।';
+
+  @override
+  String get familyMemberName => 'सहायता करने वाले परिजन का नाम';
+
+  @override
+  String get familyMemberPhone => 'परिजन का फ़ोन';
+
+  @override
+  String get physiotherapistName => 'फ़िज़ियोथेरेपिस्ट का नाम';
+
+  @override
+  String get physiotherapistPhone => 'फ़िज़ियोथेरेपिस्ट का फ़ोन';
+
+  @override
+  String get previousDoctorName => 'पहले देखरेख करने वाले डॉक्टर का नाम';
+
+  @override
+  String get loadPatientDetails => 'सहेजा गया विवरण देखें';
+
+  @override
+  String get patientProfileNotFound =>
+      'नई मरीज़ प्रोफ़ाइल। नीचे विवरण दर्ज करें।';
+
+  @override
+  String get patientProfileLoadFailed =>
+      'मरीज़ का विवरण लोड नहीं हुआ। फिर कोशिश करें।';
+
+  @override
+  String get patientProfileConflict =>
+      'रिकॉर्डिंग से पहले इस आईडी का सहेजा गया विवरण लोड करें और मरीज़ की पहचान की पुष्टि करें।';
+
+  @override
+  String get patientFieldRequired => 'जानकारी दर्ज करें।';
+
+  @override
+  String get patientInvalidText => 'मान्य जानकारी दर्ज करें।';
+
+  @override
+  String get patientInvalidPhone => '7–15 अंकों वाला फ़ोन नंबर दर्ज करें।';
+
+  @override
+  String get patientContactNeedsName => 'संपर्क का नाम भी दर्ज करें।';
+
+  @override
+  String get reviewPatientFields => 'ऊपर चिह्नित फ़ील्ड जाँचें।';
+
+  @override
+  String get patientStartFailed =>
+      'रिकॉर्डिंग शुरू नहीं हुई। डेटाबेस सेवा जाँचें और फिर कोशिश करें।';
+
+  @override
+  String patientRecordingActive(String patientId) {
+    return 'मरीज़ $patientId की रिकॉर्डिंग';
+  }
+
+  @override
+  String get patientSavingReadings => 'रीडिंग सहेजी जा रही हैं। ऐप खुला रखें।';
+
+  @override
+  String get patientSaveDelayed =>
+      'डेटाबेस में सहेजने में देरी है। दोबारा कोशिश होने तक ऐप खुला रखें।';
+
+  @override
+  String get patientHistory => 'मरीज़ का इतिहास';
+
+  @override
+  String get loadPatientHistory => 'रिकॉर्डिंग देखें';
+
+  @override
+  String get exportFile => 'फ़ाइल निर्यात करें';
+
+  @override
+  String get exportingPatientReadings => 'निर्यात हो रहा है…';
+
+  @override
+  String get patientExportReady => 'हाथ की रीडिंग की फ़ाइल तैयार है।';
+
+  @override
+  String get patientExportFailed => 'रीडिंग निर्यात नहीं हुईं। फिर कोशिश करें।';
+
+  @override
+  String get noPatientRecordings =>
+      'इस आईडी के लिए कोई रिकॉर्डिंग सहेजी नहीं गई है।';
+
+  @override
+  String get reanalyze => 'फिर से विश्लेषण करें';
+
+  @override
+  String get reanalysisTitle => 'रिकॉर्डिंग का विश्लेषण';
+
+  @override
+  String get analysisFailed => 'विश्लेषण लोड नहीं हुआ। फिर कोशिश करें।';
+
+  @override
+  String get currentRecording => 'चुनी हुई रिकॉर्डिंग';
+
+  @override
+  String get previousRecording => 'पिछली रिकॉर्डिंग';
+
+  @override
+  String get openRecording => 'खुली रिकॉर्डिंग';
+
+  @override
+  String get peakGripAdc => 'अधिकतम पकड़ (ADC)';
+
+  @override
+  String get averageGripAdc => 'औसत पकड़ (ADC)';
+
+  @override
+  String get calibratedReadings => 'कैलिब्रेट की गई रीडिंग';
+
+  @override
+  String get analysisCalibrationHint =>
+      'औसत गति की गणना केवल पुष्टि किए गए कैलिब्रेशन वाली रीडिंग से होती है।';
+
+  @override
+  String get timedExercise => 'समयबद्ध व्यायाम';
+
+  @override
+  String get startExercise => 'व्यायाम शुरू करें';
+
+  @override
+  String get stopExercise => 'व्यायाम रोकें';
+
+  @override
+  String get timedExerciseHint =>
+      'व्यायाम का टाइमर मरीज़ की चालू रिकॉर्डिंग के भीतर चलता है।';
+
+  @override
+  String get localSessionHistory => 'पुराने स्थानीय सत्र';
+
+  @override
+  String get mysqlPatientData => 'MySQL में मरीज़ की रिकॉर्डिंग';
+
+  @override
   String get bluetoothEnabled => 'बेतार संपर्क चालू';
 
   @override

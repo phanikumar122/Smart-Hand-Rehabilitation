@@ -32,6 +32,8 @@ Use the physical client under test and a logic analyzer or oscilloscope on D2/D3
 | Freshness | ACK/status-only traffic cannot keep stale sensor values visible or start a session |
 | Recording interruption | Interrupt telemetry or invalidate calibration during a recording; check that the saved duration ends at the last accepted reading and recording does not auto-resume |
 | Reconnect | Pending ON commands are not replayed; authoritative mode/calibration/output status replaces guesses |
+| Patient intake | Confirm the intake form appears after Bluetooth connects. Verify no readings for the new connection before the profile is saved. For a repeat visit, load the saved details and confirm that the new recording appears under the same ID. Use a second ID to check that profiles and recordings stay separate. |
+| Queued database writes | Interrupt the MySQL API during a capture. Keep the app open, reconnect the API, and verify the queued sequences are saved once under the original patient. After disconnect, inspect the local SQL snapshot. |
 
 Start with engineering targets and record actual distributions, not just one successful interaction. Suggested initial bench targets: approximately 20 ms sampling with no skipped periods in steady nominal operation; sustained telemetry near 10 Hz outside control bursts; command ACK 95th percentile under 250 ms and no unexplained timeout in 1000 paced command transactions. These are qualification targets, not measured guarantees. Log max sample gap, lost/skipped frames, retry count, median/95th/max command latency, resets and temperature. If the existing SoftwareSerial link cannot meet the chosen limits, revise the UART/controller architecture rather than calling it deterministic hard real-time.
 
@@ -39,9 +41,9 @@ Start with engineering targets and record actual distributions, not just one suc
 
 Use the physical HC-05 or HC-06 and the target desktop browser. [Browser setup and Windows pairing](SETUP_GUIDE.md#desktop-browser)
 
-1. Verify the serial picker lists the paired glove. Connect and check that **Settings** reports firmware 3.0 and that **Live** updates when each sensor moves.
+1. Verify the serial picker lists the paired glove. Connect, assign a test patient ID, and check that **Settings** reports firmware 3.0 and that **Live** updates when each sensor moves.
 2. Run the **Freshness**, **Recording interruption** and **Reconnect** rows above with the browser tab open. Reconnect through the picker after interrupting the link.
-3. Save a short session. Disconnect the glove, reload the same site in the same browser profile, and check that **Progress → Sessions** still shows the saved duration and readings. Close and reopen the browser and repeat the history check.
+3. Disconnect the glove and open **Progress → Patient history**. Load the test ID and reanalyze the saved recording. Reopen the browser and repeat to check the database history. Perform another recording under the same ID and verify the previous recording appears in the comparison.
 
 ## Long-duration soak
 

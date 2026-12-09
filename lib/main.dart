@@ -7,6 +7,8 @@ import 'screens/app_shell.dart';
 import 'screens/splash_screen.dart';
 import 'services/browser_glove.dart';
 import 'services/glove_connection.dart';
+import 'services/patient_recorder.dart';
+import 'services/patient_store.dart';
 import 'theme/app_theme.dart';
 import 'l10n/app_locale_controller.dart';
 import 'l10n/app_strings.dart';
@@ -22,6 +24,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => GloveDataProvider(
             connector: kIsWeb ? connectBrowserGlove : connectGlove,
+            patientRecorder: PatientRecorder(MySqlPatientStore()),
           ),
         ),
       ],

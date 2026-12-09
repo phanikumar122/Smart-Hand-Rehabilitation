@@ -2,13 +2,13 @@
 
 Smart Glove App is the Android and web companion for an Arduino Nano rehabilitation glove. The glove reads five flex sensors and a grip sensor, drives five independent vibration motors, and displays its state on an SSD1306 OLED. The HC-05 or HC-06 module connects the glove through Bluetooth Classic.
 
-The Flutter app provides a live hand view, guided calibration, haptic controls, session recording and progress history in English, Telugu and Hindi. Session summaries stay on the Android device or in the browser where they were recorded.
+The Flutter app provides a live hand view, guided calibration, haptic controls and patient history in English, Telugu and Hindi. After the glove connects, save the patient’s contact details and care contacts to start a MySQL recording. Disconnecting ends capture and writes a SQL snapshot of the saved readings. Look up the same patient ID to reanalyze older recordings or compare a repeat visit.
 
 ## Start here
 
 | Guide | What it covers |
 |---|---|
-| [Setup](docs/SETUP_GUIDE.md) | Run on Android or the web, pair the glove, troubleshoot the Windows serial picker, and upload the Nano firmware |
+| [Setup](docs/SETUP_GUIDE.md) | Set up MySQL, run Android or the web app, pair the glove and review patient recordings |
 | [Hardware](docs/HARDWARE_GUIDE.md) | Pin map, sensor dividers, protected motor drivers and power supply |
 | [Calibration](docs/CALIBRATION_GUIDE.md) | Open-hand and bent-hand captures, EEPROM recovery and sensor tuning |
 | [Protocol](docs/PROTOCOL.md) | 3.0 sensor frames, commands, acknowledgements, haptic limits and legacy compatibility |

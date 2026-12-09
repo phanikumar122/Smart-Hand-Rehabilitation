@@ -12,13 +12,17 @@ import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 import '../widgets/browser_connection_card.dart';
 import '../widgets/calibration_panel.dart';
+import 'patient_assignment_screen.dart';
+import 'session_history_view.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GloveDataProvider>();
+    if (provider.needsPatient) return const PatientAssignmentScreen();
     final languages = AppLocaleScope.of(context);
+    final patientStorage = provider.patientRecorder != null;
     return Scaffold(
       appBar: AppBar(title: Text(context.strings.settings)),
       body: ResponsivePage(
@@ -204,62 +208,80 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             SectionHeader(
               title: context.strings.dataPrivacy,
-              caption: kIsWeb
+              caption: patientStorage
+                  ? context.strings.mysqlPatientData
+                  : kIsWeb
                   ? context.strings.webStoredInBrowser
                   : context.strings.storedOnDevice,
             ),
             const SizedBox(height: 10),
-            ClinicalCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
-                ),
-                title: Text(context.strings.clearSessionData),
-                subtitle: Text(context.strings.clearSessionDataHint),
-                leading: Icon(
-                  Icons.delete_forever_rounded,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  final clear = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      icon: const Icon(Icons.warning_amber_rounded),
-                      title: Text(context.strings.clearData),
-                      content: Text(context.strings.cannotUndo),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext, false),
-                          child: Text(context.strings.cancel),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext, true),
-                          child: Text(context.strings.clear),
-                        ),
-                      ],
+            if (patientStorage)
+              ClinicalCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.history_rounded),
+                  title: Text(context.strings.localSessionHistory),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SessionHistoryView(),
                     ),
-                  );
-                  if (clear != true || !context.mounted) return;
-                  try {
-                    await StorageService().clearSessions();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.strings.historyCleared)),
-                    );
-                  } catch (error) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(context.strings.historyClearFailed),
+                  ),
+                ),
+              )
+            else
+              ClinicalCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  title: Text(context.strings.clearSessionData),
+                  subtitle: Text(context.strings.clearSessionDataHint),
+                  leading: Icon(
+                    Icons.delete_forever_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final clear = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        icon: const Icon(Icons.warning_amber_rounded),
+                        title: Text(context.strings.clearData),
+                        content: Text(context.strings.cannotUndo),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
+                            child: Text(context.strings.cancel),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: Text(context.strings.clear),
+                          ),
+                        ],
                       ),
                     );
-                  }
-                },
+                    if (clear != true || !context.mounted) return;
+                    try {
+                      await StorageService().clearSessions();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(context.strings.historyCleared)),
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(context.strings.historyClearFailed),
+                        ),
+                      );
+                    }
+                  },
+                ),
               ),
-            ),
             const SizedBox(height: 28),
           ],
         ),

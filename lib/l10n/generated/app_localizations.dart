@@ -671,6 +671,330 @@ abstract class AppLocalizations {
   /// **'Stored in this browser'**
   String get webStoredInBrowser;
 
+  /// No description provided for @assignPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient intake'**
+  String get assignPatient;
+
+  /// No description provided for @assignPatientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Glove connected. Save the patient details to start recording.'**
+  String get assignPatientHint;
+
+  /// No description provided for @patientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient ID'**
+  String get patientId;
+
+  /// No description provided for @patientIdFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1–64 letters (A–Z), digits, dots, hyphens, or underscores.'**
+  String get patientIdFormat;
+
+  /// No description provided for @beginPatientRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and start recording'**
+  String get beginPatientRecording;
+
+  /// No description provided for @patientDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient details'**
+  String get patientDetails;
+
+  /// No description provided for @patientName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get patientName;
+
+  /// No description provided for @patientPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get patientPhone;
+
+  /// No description provided for @patientArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area / locality'**
+  String get patientArea;
+
+  /// No description provided for @patientCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get patientCity;
+
+  /// No description provided for @patientState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get patientState;
+
+  /// No description provided for @patientCareTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Care contacts'**
+  String get patientCareTeam;
+
+  /// No description provided for @patientCareTeamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the people involved in this patient’s care, when applicable.'**
+  String get patientCareTeamHint;
+
+  /// No description provided for @familyMemberName.
+  ///
+  /// In en, this message translates to:
+  /// **'Helping family member’s name'**
+  String get familyMemberName;
+
+  /// No description provided for @familyMemberPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Family member’s phone'**
+  String get familyMemberPhone;
+
+  /// No description provided for @physiotherapistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Physiotherapist’s name'**
+  String get physiotherapistName;
+
+  /// No description provided for @physiotherapistPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Physiotherapist’s phone'**
+  String get physiotherapistPhone;
+
+  /// No description provided for @previousDoctorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous supervising doctor’s name'**
+  String get previousDoctorName;
+
+  /// No description provided for @loadPatientDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Load saved details'**
+  String get loadPatientDetails;
+
+  /// No description provided for @patientProfileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'New patient profile. Enter the details below.'**
+  String get patientProfileNotFound;
+
+  /// No description provided for @patientProfileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the patient details. Try again.'**
+  String get patientProfileLoadFailed;
+
+  /// No description provided for @patientProfileConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Load the saved details for this ID and confirm the patient before recording.'**
+  String get patientProfileConflict;
+
+  /// No description provided for @patientFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value.'**
+  String get patientFieldRequired;
+
+  /// No description provided for @patientInvalidText.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid text.'**
+  String get patientInvalidText;
+
+  /// No description provided for @patientInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phone number with 7–15 digits.'**
+  String get patientInvalidPhone;
+
+  /// No description provided for @patientContactNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the contact’s name as well.'**
+  String get patientContactNeedsName;
+
+  /// No description provided for @reviewPatientFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the highlighted fields above.'**
+  String get reviewPatientFields;
+
+  /// No description provided for @patientStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start the recording. Check the database service and try again.'**
+  String get patientStartFailed;
+
+  /// No description provided for @patientRecordingActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording for patient {patientId}'**
+  String patientRecordingActive(String patientId);
+
+  /// No description provided for @patientSavingReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving patient readings. Keep this app open.'**
+  String get patientSavingReadings;
+
+  /// No description provided for @patientSaveDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Database save delayed. Keep this app open while it retries.'**
+  String get patientSaveDelayed;
+
+  /// No description provided for @patientHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient history'**
+  String get patientHistory;
+
+  /// No description provided for @loadPatientHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Load recordings'**
+  String get loadPatientHistory;
+
+  /// No description provided for @exportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Export file'**
+  String get exportFile;
+
+  /// No description provided for @exportingPatientReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting…'**
+  String get exportingPatientReadings;
+
+  /// No description provided for @patientExportReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand readings export ready.'**
+  String get patientExportReady;
+
+  /// No description provided for @patientExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t export the readings. Try again.'**
+  String get patientExportFailed;
+
+  /// No description provided for @noPatientRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved recordings for this patient ID.'**
+  String get noPatientRecordings;
+
+  /// No description provided for @reanalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Reanalyze'**
+  String get reanalyze;
+
+  /// No description provided for @reanalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording analysis'**
+  String get reanalysisTitle;
+
+  /// No description provided for @analysisFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the analysis. Try again.'**
+  String get analysisFailed;
+
+  /// No description provided for @currentRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected recording'**
+  String get currentRecording;
+
+  /// No description provided for @previousRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous recording'**
+  String get previousRecording;
+
+  /// No description provided for @openRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recording'**
+  String get openRecording;
+
+  /// No description provided for @peakGripAdc.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak grip (ADC)'**
+  String get peakGripAdc;
+
+  /// No description provided for @averageGripAdc.
+  ///
+  /// In en, this message translates to:
+  /// **'Average grip (ADC)'**
+  String get averageGripAdc;
+
+  /// No description provided for @calibratedReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrated readings'**
+  String get calibratedReadings;
+
+  /// No description provided for @analysisCalibrationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement averages use readings with confirmed calibration.'**
+  String get analysisCalibrationHint;
+
+  /// No description provided for @timedExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed exercise'**
+  String get timedExercise;
+
+  /// No description provided for @startExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Start exercise'**
+  String get startExercise;
+
+  /// No description provided for @stopExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop exercise'**
+  String get stopExercise;
+
+  /// No description provided for @timedExerciseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The exercise timer runs inside the current patient recording.'**
+  String get timedExerciseHint;
+
+  /// No description provided for @localSessionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier local sessions'**
+  String get localSessionHistory;
+
+  /// No description provided for @mysqlPatientData.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient recordings in MySQL'**
+  String get mysqlPatientData;
+
   /// No description provided for @bluetoothEnabled.
   ///
   /// In en, this message translates to:

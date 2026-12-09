@@ -9,7 +9,9 @@ import 'package:provider/provider.dart';
 
 import '../providers/glove_data_provider.dart';
 import '../widgets/app_components.dart';
+import '../widgets/patient_recording_widgets.dart';
 import 'app_shell.dart';
+import 'patient_history_view.dart';
 import 'settings_screen.dart';
 
 class ConnectionScreen extends StatefulWidget {
@@ -216,6 +218,25 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
               ),
             ),
             const SizedBox(height: 18),
+            const PatientRecordingStatus(),
+            if (provider.patientRecorder case final recorder?) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: connecting
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PatientHistoryScreen(store: recorder.store),
+                          ),
+                        ),
+                  icon: const Icon(Icons.history_rounded),
+                  label: Text(context.strings.patientHistory),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             ClinicalCard(
               color: _enabled ? colors.primaryContainer : colors.errorContainer,
               child: _BluetoothStatus(

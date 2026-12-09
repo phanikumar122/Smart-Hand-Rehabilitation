@@ -52,16 +52,21 @@ Calibration saves use a two-slot EEPROM journal. For the record layout and recov
 
 An unavailable initial `STATUS` leaves sensor display available. Upgraded recording and haptic controls require confirmed firmware state. For retries, write deadlines, acknowledgements and legacy operation, see the [protocol guide](PROTOCOL.md).
 
-## Live data, sessions and storage
+## Patient capture and reanalysis
+
+- Each successful Bluetooth connection opens patient intake. MySQL saves the profile and creates the recording together. Returning patients use the existing ID and profile revision so stale forms cannot overwrite newer details. The app keeps processing firmware control replies during intake and discards sensor frames received before the transaction is confirmed, including partial lines that started earlier.
+- The assigned patient ID and recording ID travel together with each upload. The app sends validated frames in order with a stable sequence number. MySQL checks ownership and accepts identical retries without adding duplicates.
+- Link loss, manual disconnect and provider disposal stop intake and release the patient assignment. The buffer retains readings under their original recording ID until acknowledged. The API closes the recording after its queued rows and writes the SQL snapshot. During an outage, the app retries while it is open. A full buffer triggers disconnect to protect queued readings.
+- Reanalysis uses the stored raw readings for grip statistics and elapsed sample time. Movement averages use only frames received with confirmed valid calibration. Comparison looks up the previous completed recording for the same exact patient ID.
+
+## Live data and timed exercises
 
 - A valid sensor frame is fresh for 1.5 seconds. The watchdog checks freshness every 500 ms. Control traffic leaves sensor freshness, history and session metrics unchanged.
 - Recent readings are exposed as a read-only view of up to 3,000 readings from the last five minutes. Disconnect clears the live signal, recent readings and partial frame buffer.
 - With 3.0 firmware, starting a session requires a fresh sample received after valid IDLE calibration was confirmed. A session can start once any previous recording and save have finished. Stale telemetry, invalid or unknown calibration, or a disconnect ends recording at the last accepted reading. The user starts a new recording after recovery.
 - The provider owns recording timers across navigation. Only readings received during the session contribute. Maximum grip is the highest filtered ADC reading. Average movement is the integer mean across all five fingers and all accepted readings. A session with zero readings is discarded.
 
-`StorageService` saves JSON summaries through SharedPreferences under the same `rehab_sessions` key and schema on both platforms. A summary contains the ID, ISO 8601 start time, duration in whole seconds, maximum grip, average movement and reading count. Reads skip malformed or out-of-range summaries, including older summaries without measured readings. Write and deletion failures are reported to the user.
-
-Android stores summaries on-device and excludes the preferences from Android backup and device transfer. The web app stores them in the current browser profile and site origin, which includes the scheme, host and port. Changing the origin opens a different history. **Settings → Clear All Session Data** removes the local summaries.
+New timed exercise summaries are stored in MySQL under the original recording, including when a disconnect ends an exercise. A summary contains the ID, start time, duration in whole seconds, maximum grip, average movement and reading count. **Earlier local sessions** uses `StorageService` to display prior summaries already in SharedPreferences. Those summaries have no patient ID and stay separate from patient history.
 
 ## Automated coverage
 
