@@ -294,6 +294,27 @@ class AppLocalizationsTe extends AppLocalizations {
       'పరికర అమరికల్లో తొడుగును జత చేసి, ఇక్కడ వెతకండి.';
 
   @override
+  String get webPairGloveHint =>
+      'మీ కంప్యూటర్ బ్లూటూత్ అమరికల్లో తొడుగును జత చేయండి. ప్రత్యక్ష విలువలను చూడటానికి, సెషన్లను నమోదు చేయటానికి దానిని ఇక్కడ ఎంచుకోండి.';
+
+  @override
+  String get webSerialUnavailable =>
+      'తొడుగును కలపడానికి ఈ యాప్‌ను కంప్యూటర్‌లో Chrome లేదా Edgeలో HTTPS లేదా localhost ద్వారా తెరవండి.';
+
+  @override
+  String get webSelectGlove => 'తొడుగును ఎంచుకోండి';
+
+  @override
+  String get webConnecting => 'కలుపుతోంది…';
+
+  @override
+  String get webConnectionFailed =>
+      'తొడుగును కలపలేకపోయాం. అది ఆన్‌లో ఉందో, జత అయిందో చూసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get webStoredInBrowser => 'ఈ బ్రౌజర్‌లోనే భద్రపరచబడుతుంది';
+
+  @override
   String get bluetoothEnabled => 'తీగలేని అనుసంధానం సిద్ధం';
 
   @override

@@ -1,176 +1,141 @@
-# Smart Glove App Setup Guide
+# Smart Glove App setup guide
 
-This guide covers Flutter setup, Android-device deployment, APK installation, Bluetooth pairing, and common Windows troubleshooting.
+Use this guide to run the app on Android or in a desktop browser, upload the firmware, and pair the glove.
 
-## 1. Install the development tools
+## Install the development tools
 
-Install:
+- Install Git and Flutter 3.50.1 with Dart 3.14.0, the versions used by the Validation workflow. Add `flutter/bin` to your `PATH`.
+- For Android, install Android Studio, Android SDK Platform Tools and JDK 17. Add the Android platform-tools directory to your `PATH`. Use a physical phone running Android API 24 or newer.
+- For the web connection, use desktop Chrome 117 or later, or desktop Edge with Web Serial support.
+- For the firmware, install Arduino IDE or Arduino CLI. Use a Classic Nano with an ATmega328P and exposed A6/A7 inputs.
 
-1. Flutter stable SDK
-2. Android Studio and Android SDK Platform Tools
-3. Java 17
-4. Git
-5. Arduino IDE for glove firmware development
-
-Add `flutter/bin` and the Android platform-tools directory to your `PATH`.
-
-Verify the environment:
+Check Flutter and, for Android builds, accept the SDK licenses.
 
 ```bash
 flutter doctor -v
-```
-
-Resolve Android toolchain errors before continuing. Accept Android licenses when requested:
-
-```bash
 flutter doctor --android-licenses
 ```
 
-## 2. Prepare the project
+## Prepare the project
 
 ```bash
 git clone https://github.com/phanikumar122/Smart-Hand-Rehabilitation.git
 cd Smart-Hand-Rehabilitation
-flutter pub get
+flutter pub get --enforce-lockfile
 ```
 
-Run validation:
+Run the commands below from the repository root.
 
-```bash
-dart format --output=none --set-exit-if-changed lib test
-dart analyze lib test
-flutter test
-```
+## Run on Android
 
-## 3. Enable Android developer access
-
-On the phone:
-
-1. Open **Settings → About phone**.
-2. Tap **Build number** seven times.
-3. Open **Developer options**.
-4. Enable **USB debugging**.
-5. Connect the phone with a USB data cable.
-6. Choose **File transfer** when Android asks for the USB mode.
-7. Accept **Allow USB debugging?** and optionally select **Always allow from this computer**.
-
-Check detection:
+1. On the phone, open **Settings → About phone** and tap **Build number** seven times.
+2. In **Developer options**, turn on **USB debugging**.
+3. Connect a USB data cable. Select **File transfer** if prompted, then unlock the phone and accept the debugging request.
+4. List targets and start the app. Replace `ABC123` with the phone’s device ID.
 
 ```bash
 flutter devices
-```
-
-Expected output includes an Android entry similar to:
-
-```text
-Pixel 8 • ABC123 • android-arm64 • Android 15
-```
-
-## 4. Run during development
-
-```bash
-flutter run
-```
-
-If more than one target is available:
-
-```bash
 flutter run -d ABC123
 ```
 
-Useful terminal commands while the app runs:
+During `flutter run`, enter `r` to hot reload, `R` to restart, or `q` to quit.
 
-- `r` — hot reload
-- `R` — hot restart
-- `q` — stop
-
-Bluetooth Classic must be tested on a physical Android device. Desktop and browser targets do not reproduce the HC-05/HC-06 serial workflow.
-
-## 5. Build and install an APK
-
-Create a debug APK:
+### Build and install a debug APK
 
 ```bash
 flutter build apk --debug
-```
-
-The file is created at:
-
-```text
-build/app/outputs/flutter-apk/app-debug.apk
-```
-
-### Install with ADB
-
-```bash
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-### Install manually
+To install manually, copy `build/app/outputs/flutter-apk/app-debug.apk` to the phone’s Downloads folder, open it in Files, allow installation from that source if prompted, then open **Smart Glove App**.
 
-1. Copy `app-debug.apk` to the phone’s Downloads folder.
-2. Open the file using Android Files.
-3. If prompted, allow installation from that source.
-4. Tap **Install**, then open **Smart Glove App**.
+## Run in a browser
 
-## 6. Upload the glove firmware
-
-Firmware path:
-
-```text
-arduino/smart_glove/smart_glove.ino
+```bash
+flutter run -d chrome
 ```
 
-Use Arduino AVR core **1.8.6**. EEPROM, SoftwareSerial and Wire are included in the core; external Adafruit display libraries are no longer needed. Open the sketch folder with its two supporting headers present.
+For a static build, run the following command. The site is written to `build/web`.
 
-Arduino IDE: choose **Arduino Nano**, **ATmega328P** (or **ATmega328P (Old Bootloader)** only for that variant), and the actual board COM port. Upload with the motor supply disabled for the first electrical check.
+```bash
+flutter build web --no-web-resources-cdn
+```
 
-Arduino CLI, from the repository root:
+Serve `build/web` from an HTTPS static host. For a local check with Python 3, run the following command and open `http://127.0.0.1:8420/`. Web Serial requires HTTPS or a loopback address such as localhost for development. [Chrome’s Web Serial documentation](https://developer.chrome.com/blog/serial-over-bluetooth)
+
+```bash
+python -m http.server 8420 --bind 127.0.0.1 --directory build/web
+```
+
+## Upload the glove firmware
+
+Open the complete `arduino/smart_glove` sketch folder. It contains `smart_glove.ino`, `glove_core.h` and `text_oled.h`. Use Arduino AVR core **1.8.6**. The sketch uses the core’s EEPROM, SoftwareSerial and Wire libraries. Follow the wiring and first power-on checks in the [hardware guide](HARDWARE_GUIDE.md).
+
+In Arduino IDE, choose **Arduino Nano**, select the processor option that matches the installed bootloader, and choose the actual board port. Disable motor power for the first upload and electrical check.
+
+With Arduino CLI, compile for the standard ATmega328P bootloader. Replace `COM5` in the upload command with the port listed for your Nano.
 
 ```powershell
 arduino-cli core update-index
 arduino-cli core install arduino:avr@1.8.6
 arduino-cli board list
 arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328 --warnings all arduino/smart_glove
-```
-
-Upload example (replace COM5 with the port reported for your physical Nano):
-
-```powershell
 arduino-cli upload --fqbn arduino:avr:nano:cpu=atmega328 --port COM5 arduino/smart_glove
 ```
 
-For a confirmed old-bootloader board, both commands use `--fqbn arduino:avr:nano:cpu=atmega328old`. Compilation cannot determine which bootloader is physically installed. No firmware upload has been performed as part of local software verification.
+For a board with the old bootloader, select **ATmega328P (Old Bootloader)** in Arduino IDE or use `arduino:avr:nano:cpu=atmega328old` in both CLI commands. If you upload from WSL, attach the USB device to WSL and use the serial device reported there. Windows Arduino IDE or CLI can use the Windows COM port directly.
 
-If native Windows execution is blocked or Arduino CLI is unavailable, Arduino IDE is an alternative. This upgrade was compiled using Arduino CLI in Ubuntu WSL. Host tests can be run in WSL from the project directory with `wsl -d Ubuntu -- python3 arduino/tests/run_tests.py` when Python and g++ are installed. USB upload from WSL requires the device to be attached to that environment; otherwise upload through Windows Arduino IDE/CLI. Do not assume a Windows COM name is a WSL serial device.
+## Pair and connect the glove
 
-Firmware rates: USB debug 115200, Bluetooth 9600, sampling 50 Hz nominal, telemetry 10 Hz nominal, OLED snapshot 4 Hz nominal. Serial Monitor shows six-value sensor lines and occasional `DIAG,MISSED,...,OLED,...` diagnostics. Motors start off; valid EEPROM calibration loads automatically. There is no three-second startup capture. Perform open/bent/save in app Settings; see [Calibration Guide](CALIBRATION_GUIDE.md).
+Power on the glove and release any active connection from the other client before switching between Android and the browser. Pair the HC-05 or HC-06 in the operating system’s Bluetooth settings. If asked for a PIN, enter the module’s configured PIN. Common factory defaults are `1234` and `0000`.
 
-## 7. Pair and connect the glove
+### Android
 
-1. Power the glove.
-2. In Android Bluetooth settings, pair the HC-05/HC-06.
-3. Try PIN `1234` or `0000` if asked.
-4. Open Smart Glove App.
-5. Grant Nearby devices/Bluetooth permissions.
-6. Tap **Scan** or refresh paired devices.
-7. Tap **Connect** for the glove.
-8. Confirm firmware status in Settings, complete open/bent/save calibration and wait for **Live signal** before recording.
-9. Test AUTO and MANUAL mode on the bench before wearing the powered glove.
+Open **Smart Glove App** and grant Bluetooth or Nearby devices permission. Select the paired device, or use **Scan** or **Refresh paired devices**, then tap **Connect**. Scanning on Android 11 and earlier can require Location permission and Location services.
 
-Use **Settings → Use legacy firmware** only for an older glove without this protocol. Missing ACKs on a 3.0 glove require link/firmware troubleshooting, not legacy fallback. Legacy mode is cleared on disconnect.
+### Desktop browser
 
-On Android 11 and earlier, Bluetooth discovery may also require Location permission and Location services.
+Open **Today** or the connection section in **Settings**. Click **Choose a glove**, select the paired module in Chrome or Edge’s serial picker, and click **Connect**. Repeat **Choose a glove** to reconnect after a dropped link. To browse saved sessions while disconnected, open **Progress → Sessions**.
 
-## 8. Release preparation
+#### No compatible devices found on Windows
 
-Use debug builds for local testing. Release builds fail if the private signing configuration is missing; they never fall back to the debug key.
+1. Close the browser’s picker. In **Settings → Bluetooth & devices → Add device → Bluetooth**, look for the powered HC-05, HC-06, or the name configured on your module.
+2. If it stays missing on Windows 11, go to **Bluetooth & devices → Devices → Bluetooth devices discovery**, select **Advanced**, and search again.
+3. Once Windows lists the glove as paired, reopen **Choose a glove**. If the picker remains empty, check whether the module exposes the standard Bluetooth Classic Serial Port Profile (`0x1101`). The app filters the picker to that profile.
 
-Before publishing:
+### Confirm readiness
 
-1. Choose a permanent application ID.
-2. Create a private release keystore.
-3. Keep the keystore outside the repository. Create a private, ignored `android/key.properties` file with these keys:
+Complete first-use calibration and wait for fresh readings before recording. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
+
+For older firmware, the conditions for **Use legacy firmware** are in the [protocol guide](PROTOCOL.md#timing-limitations-and-legacy-use).
+
+## Development checks
+
+```bash
+dart format --output=none --set-exit-if-changed lib test
+dart analyze --fatal-infos lib test
+flutter test --no-pub
+```
+
+For host firmware tests, install Python 3 and a GNU-compatible C++ compiler.
+
+```bash
+python3 arduino/tests/run_tests.py
+```
+
+On Windows with Python and g++ installed in the Ubuntu WSL distribution, run from the repository root.
+
+```powershell
+wsl -d Ubuntu -- python3 arduino/tests/run_tests.py
+```
+
+On pushes and pull requests, the Validation workflow runs these checks, verifies generated localizations, builds the debug APK and web site, compiles both Nano bootloader variants, and checks firmware UART acknowledgements in an AVR simulator. For physical acceptance, use the [bench and soak procedure](BENCH_TEST_GUIDE.md).
+
+## Prepare an Android release
+
+1. Choose a permanent application ID and set the version in `pubspec.yaml`.
+2. Create a private upload keystore outside the repository. Use the existing key when updating an app that already uses it.
+3. Add the signing configuration to the ignored `android/key.properties` file.
 
    ```properties
    storeFile=C:/private-signing/smart-glove-upload.jks
@@ -179,44 +144,20 @@ Before publishing:
    keyPassword=YOUR_KEY_PASSWORD
    ```
 
-   Use your keystore's absolute path (forward slashes work on Windows), or a path relative to the Android directory. Do not use the example credentials. Keep the existing release key for updates to an already published package.
+   Supply your actual private credentials. Resolve `storeFile` from the `android` directory or use an absolute path. Keep signing files, credentials and local SDK paths outside version control.
 
-4. Keep signing credentials out of Git, including any local script that creates this file in CI.
-5. Update the application version in `pubspec.yaml`.
-6. Build an app bundle:
+4. Build the signed bundle. Release builds require a complete signing configuration.
 
-```bash
-flutter build appbundle --release
-```
+   ```bash
+   flutter build appbundle --release
+   ```
 
-Never commit `.jks`, `.keystore`, `key.properties`, API keys, or SDK paths.
+## Android troubleshooting
 
-## 9. Windows troubleshooting
-
-### Android phone not detected
-
-```bash
-adb devices
-flutter devices
-```
-
-If the device is `unauthorized`, unlock it and accept the debugging prompt. If it is absent:
-
-- Replace charge-only cables.
-- Try a different USB port.
-- Restart ADB with `adb kill-server` followed by `adb start-server`.
-- Install the phone manufacturer’s USB driver.
-
-### Gradle or SDK path errors
-
-`android/local.properties` is generated per machine and is intentionally ignored by Git. Running `flutter pub get` or a Flutter build normally creates it. If needed, regenerate the Android project metadata using your local Flutter installation rather than copying another developer’s paths.
-
-### Installation blocked
-
-- Remove an older app signed with a different key.
-- Enable installation from the Files app when installing manually.
-- Confirm the phone runs Android API 24 or newer.
-
-### Bluetooth permission denied permanently
-
-Open Android **Settings → Apps → Smart Glove App → Permissions** and enable Nearby devices, then reopen the app.
+| Symptom | What to check |
+|---|---|
+| Phone missing from `adb devices` | Try a USB data cable and another port, then restart ADB with `adb kill-server` and `adb start-server`. On Windows, install the manufacturer’s USB driver if needed. |
+| ADB lists the phone as `unauthorized` | Unlock the phone and accept the debugging prompt. |
+| Gradle or SDK path error | Check `flutter doctor -v`. Flutter generates the ignored `android/local.properties` using the SDK paths on the current machine. |
+| APK installation blocked | Check the phone meets the minimum API level and that Files can install the APK. An in-place update requires the same signing key as the installed app. Uninstalling the app clears its saved sessions. |
+| Bluetooth permission denied | Enable Nearby devices under **Settings → Apps → Smart Glove App → Permissions**, then reopen the app. |

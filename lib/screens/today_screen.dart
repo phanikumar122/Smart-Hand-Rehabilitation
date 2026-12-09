@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/glove_data_provider.dart';
 import '../widgets/app_components.dart';
+import '../widgets/browser_connection_card.dart';
 import '../widgets/haptic_control_panel.dart';
 import 'settings_screen.dart';
 
@@ -15,10 +17,12 @@ class TodayScreen extends StatelessWidget {
     this.onStartSession,
     this.onViewLive,
     this.onViewProgress,
+    this.showSettings = true,
   });
   final VoidCallback? onStartSession;
   final VoidCallback? onViewLive;
   final VoidCallback? onViewProgress;
+  final bool showSettings;
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GloveDataProvider>();
@@ -32,55 +36,62 @@ class TodayScreen extends StatelessWidget {
           children: [
             AppPageHeader(
               title: context.strings.today,
-              trailing: IconButton.filledTonal(
-                tooltip: context.strings.settings,
-                icon: const Icon(Icons.tune_rounded),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                ),
-              ),
+              trailing: showSettings
+                  ? IconButton.filledTonal(
+                      tooltip: context.strings.settings,
+                      icon: const Icon(Icons.tune_rounded),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
+                      ),
+                    )
+                  : null,
             ),
             const SizedBox(height: 20),
-            ClinicalCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: StatusPill(
-                      label: provider.hasLiveData
-                          ? context.strings.live
-                          : context.strings.noSignal,
-                      icon: provider.hasLiveData
-                          ? Icons.sensors_rounded
-                          : Icons.sensors_off_rounded,
+            if (kIsWeb && !provider.isConnected)
+              const BrowserConnectionCard(showHand: true)
+            else
+              ClinicalCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatusPill(
+                        label: provider.hasLiveData
+                            ? context.strings.live
+                            : context.strings.noSignal,
+                        icon: provider.hasLiveData
+                            ? Icons.sensors_rounded
+                            : Icons.sensors_off_rounded,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    provider.isSessionActive
-                        ? context.strings.sessionInProgress
-                        : context.strings.startASession,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton.icon(
-                    onPressed: onStartSession,
-                    icon: Icon(
+                    const SizedBox(height: 18),
+                    Text(
                       provider.isSessionActive
-                          ? Icons.graphic_eq_rounded
-                          : Icons.play_arrow_rounded,
+                          ? context.strings.sessionInProgress
+                          : context.strings.startASession,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    label: Text(
-                      provider.isSessionActive
-                          ? context.strings.viewSession
-                          : context.strings.startSession,
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      onPressed: onStartSession,
+                      icon: Icon(
+                        provider.isSessionActive
+                            ? Icons.graphic_eq_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      label: Text(
+                        provider.isSessionActive
+                            ? context.strings.viewSession
+                            : context.strings.startSession,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 24),
             SectionHeader(title: context.strings.latestReadings),
             const SizedBox(height: 12),
@@ -137,15 +148,17 @@ class TodayScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            ExpansionTile(
-              title: Text(context.strings.vibration),
-              leading: const Icon(Icons.vibration_rounded),
-              tilePadding: EdgeInsets.zero,
-              children: [
-                HapticControlPanel(key: ValueKey(provider.connectedDevice)),
-              ],
-            ),
+            if (!kIsWeb || provider.isConnected) ...[
+              const SizedBox(height: 24),
+              ExpansionTile(
+                title: Text(context.strings.vibration),
+                leading: const Icon(Icons.vibration_rounded),
+                tilePadding: EdgeInsets.zero,
+                children: [
+                  HapticControlPanel(key: ValueKey(provider.connectedDevice)),
+                ],
+              ),
+            ],
           ],
         ),
       ),

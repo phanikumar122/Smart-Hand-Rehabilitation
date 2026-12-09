@@ -294,6 +294,27 @@ class AppLocalizationsHi extends AppLocalizations {
       'उपकरण की व्यवस्था में दस्ताना जोड़ें, फिर यहाँ खोजें।';
 
   @override
+  String get webPairGloveHint =>
+      'अपने कंप्यूटर की ब्लूटूथ सेटिंग में दस्ताने को पेयर करें। लाइव रीडिंग देखने और सत्र रिकॉर्ड करने के लिए उसे यहाँ चुनें।';
+
+  @override
+  String get webSerialUnavailable =>
+      'दस्ताना जोड़ने के लिए इस ऐप को कंप्यूटर पर Chrome या Edge में HTTPS या localhost से खोलें।';
+
+  @override
+  String get webSelectGlove => 'दस्ताना चुनें';
+
+  @override
+  String get webConnecting => 'कनेक्ट हो रहा है…';
+
+  @override
+  String get webConnectionFailed =>
+      'दस्ताना कनेक्ट नहीं हुआ। सुनिश्चित करें कि वह चालू है और पेयर किया गया है, फिर दोबारा कोशिश करें।';
+
+  @override
+  String get webStoredInBrowser => 'इसी ब्राउज़र में सुरक्षित';
+
+  @override
   String get bluetoothEnabled => 'बेतार संपर्क चालू';
 
   @override

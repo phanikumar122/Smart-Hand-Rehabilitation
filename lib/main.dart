@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/glove_data_provider.dart';
+import 'screens/app_shell.dart';
 import 'screens/splash_screen.dart';
+import 'services/browser_glove.dart';
+import 'services/glove_connection.dart';
 import 'theme/app_theme.dart';
 import 'l10n/app_locale_controller.dart';
 import 'l10n/app_strings.dart';
@@ -14,7 +18,13 @@ Future<void> main() async {
   await AppLocaleController.instance.load();
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => GloveDataProvider())],
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => GloveDataProvider(
+            connector: kIsWeb ? connectBrowserGlove : connectGlove,
+          ),
+        ),
+      ],
       child: const SmartGloveApp(),
     ),
   );
@@ -50,7 +60,7 @@ class SmartGloveApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: AppThemeController.instance.mode,
-          home: const SplashScreen(),
+          home: kIsWeb ? const AppShell() : const SplashScreen(),
         ),
       ),
     );

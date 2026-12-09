@@ -293,6 +293,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pair your glove in Bluetooth settings, then scan.';
 
   @override
+  String get webPairGloveHint =>
+      'Pair the glove in your computer’s Bluetooth settings, then choose it here to see live readings and record sessions.';
+
+  @override
+  String get webSerialUnavailable =>
+      'To connect your glove, open this app in desktop Chrome or Edge over HTTPS or localhost.';
+
+  @override
+  String get webSelectGlove => 'Choose a glove';
+
+  @override
+  String get webConnecting => 'Connecting…';
+
+  @override
+  String get webConnectionFailed =>
+      'Couldn’t connect to the glove. Check that it’s powered on and paired, then try again.';
+
+  @override
+  String get webStoredInBrowser => 'Stored in this browser';
+
+  @override
   String get bluetoothEnabled => 'Bluetooth enabled';
 
   @override

@@ -25,6 +25,7 @@ jobs:
       - run: dart analyze --fatal-infos lib test
       - run: flutter test --no-pub
       - run: flutter build apk --debug --no-pub
+      - run: flutter build web --no-pub --no-web-resources-cdn
       - run: git diff --exit-code -- lib/l10n/generated
 
   firmware:

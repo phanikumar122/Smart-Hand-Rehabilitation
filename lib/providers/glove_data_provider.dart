@@ -123,6 +123,8 @@ class GloveDataProvider extends ChangeNotifier {
   }
 
   Future<void> _loadSettings() async {
+    // A browser port must be selected with a user gesture.
+    if (kIsWeb) return;
     final prefs = await SharedPreferences.getInstance();
     if (_disposed) return;
     _autoReconnect = prefs.getBool('auto_reconnect') ?? false;
@@ -220,6 +222,8 @@ class GloveDataProvider extends ChangeNotifier {
         }
       });
       return true;
+    } on GloveSelectionCancelled {
+      return false;
     } catch (error) {
       if (generation == _generation && !_disposed) {
         _connectionError = error.toString();

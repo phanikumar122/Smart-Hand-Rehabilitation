@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
@@ -9,6 +10,7 @@ import '../providers/glove_data_provider.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
+import '../widgets/browser_connection_card.dart';
 import '../widgets/calibration_panel.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -119,84 +121,92 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             SectionHeader(title: context.strings.connection),
             const SizedBox(height: 10),
-            ClinicalCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 6,
-                    ),
-                    title: Text(context.strings.autoReconnect),
-                    subtitle: Text(context.strings.autoReconnectHint),
-                    secondary: const Icon(Icons.sync_rounded),
-                    value: provider.autoReconnect,
-                    onChanged: (value) async {
-                      try {
-                        await provider.setAutoReconnect(value);
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(context.message(error))),
-                        );
-                      }
-                    },
-                  ),
-                  if (provider.isConnected) ...[
-                    const Divider(height: 1),
-                    if (!provider.supportsProtocol)
+            if (kIsWeb && !provider.isConnected)
+              const BrowserConnectionCard()
+            else
+              ClinicalCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    if (!kIsWeb)
                       SwitchListTile(
-                        title: Text(context.strings.legacyFirmware),
-                        subtitle: Text(context.strings.legacyFirmwareHint),
-                        value: provider.legacyFirmware,
-                        onChanged:
-                            provider.commandPending ||
-                                provider.isSessionActive ||
-                                provider.supportsProtocol
-                            ? null
-                            : (value) async {
-                                try {
-                                  await provider.setLegacyFirmwareMode(value);
-                                } catch (error) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(context.message(error)),
-                                      ),
-                                    );
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 6,
+                        ),
+                        title: Text(context.strings.autoReconnect),
+                        subtitle: Text(context.strings.autoReconnectHint),
+                        secondary: const Icon(Icons.sync_rounded),
+                        value: provider.autoReconnect,
+                        onChanged: (value) async {
+                          try {
+                            await provider.setAutoReconnect(value);
+                          } catch (error) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(context.message(error))),
+                            );
+                          }
+                        },
+                      ),
+                    if (provider.isConnected) ...[
+                      if (!kIsWeb) const Divider(height: 1),
+                      if (!provider.supportsProtocol)
+                        SwitchListTile(
+                          title: Text(context.strings.legacyFirmware),
+                          subtitle: Text(context.strings.legacyFirmwareHint),
+                          value: provider.legacyFirmware,
+                          onChanged:
+                              provider.commandPending ||
+                                  provider.isSessionActive ||
+                                  provider.supportsProtocol
+                              ? null
+                              : (value) async {
+                                  try {
+                                    await provider.setLegacyFirmwareMode(value);
+                                  } catch (error) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(context.message(error)),
+                                        ),
+                                      );
+                                    }
                                   }
-                                }
-                              },
+                                },
+                        ),
+                      if (!provider.supportsProtocol) const Divider(height: 1),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 4,
+                        ),
+                        title: Text(context.strings.disconnectGlove),
+                        subtitle: Text(
+                          provider.connectedDevice?.displayName ??
+                              context.strings.connectedDevice,
+                        ),
+                        leading: const Icon(Icons.bluetooth_disabled_rounded),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () async {
+                          await provider.disconnect();
+                          if (context.mounted) Navigator.pop(context);
+                        },
                       ),
-                    if (!provider.supportsProtocol) const Divider(height: 1),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 4,
-                      ),
-                      title: Text(context.strings.disconnectGlove),
-                      subtitle: Text(
-                        provider.connectedDevice?.displayName ??
-                            context.strings.connectedDevice,
-                      ),
-                      leading: const Icon(Icons.bluetooth_disabled_rounded),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () async {
-                        await provider.disconnect();
-                        if (context.mounted) Navigator.pop(context);
-                      },
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
             const SizedBox(height: 24),
             const CalibrationPanel(),
             const SizedBox(height: 24),
             SectionHeader(
               title: context.strings.dataPrivacy,
-              caption: context.strings.storedOnDevice,
+              caption: kIsWeb
+                  ? context.strings.webStoredInBrowser
+                  : context.strings.storedOnDevice,
             ),
             const SizedBox(height: 10),
             ClinicalCard(

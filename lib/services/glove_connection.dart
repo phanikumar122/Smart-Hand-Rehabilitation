@@ -13,6 +13,10 @@ abstract interface class GloveConnection {
 
 typedef GloveConnector = Future<GloveConnection> Function(BtcDevice device);
 
+class GloveSelectionCancelled implements Exception {
+  const GloveSelectionCancelled();
+}
+
 Future<GloveConnection> connectGlove(BtcDevice device) async {
   final connection = await FlutterClassicBluetooth().connect(
     address: device.address,

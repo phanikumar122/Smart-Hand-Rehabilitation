@@ -4,11 +4,9 @@ This guide documents the firmware's pin map and the circuits required to build i
 
 ## Firmware and app used with this wiring
 
-Upload the complete `arduino/smart_glove` folder: `smart_glove.ino`, `glove_core.h` and `text_oled.h` are all required. The firmware targets the Classic Nano/ATmega328P; select the actual board's modern or old bootloader in Arduino IDE/CLI. It uses the AVR core's Wire, EEPROM and SoftwareSerial libraries; external Adafruit display libraries are not required.
+The OLED's `SG3` label identifies the 3.0 firmware. For sketch files, bootloader selection, upload and Android or browser pairing, use the [setup guide](SETUP_GUIDE.md).
 
-On startup, motor outputs are initialized OFF before peripherals, then stored calibration is checked. There is no single-reading, three-second startup calibration. With **Smart Glove App**, connect the glove and use **Settings → Glove calibration** to capture open hand with unloaded FSR, capture comfortable bent hand, and save. Outputs remain inhibited throughout the calibration workflow. Use the updated app's AUTO/MANUAL controls; the OLED's `SG3` label identifies the 3.0 firmware.
-
-Before the first powered motor test, disable the motor supply and verify all five driver circuits below. After confirming voltage/current ratings and electrical OFF behavior, enable the supply and follow the [bench procedure](BENCH_TEST_GUIDE.md). The complete [setup guide](SETUP_GUIDE.md) covers upload, Android installation and pairing.
+Keep motor power off until all driver circuits, ratings and electrical OFF states have been checked. [Electrical bench sequence](BENCH_TEST_GUIDE.md#electrical-bench-sequence)
 
 ## Controller and complete pin map
 
@@ -49,7 +47,7 @@ regulated sensor supply ── sensor ──+── ADC input
 
 10 kΩ is a starting divider value, not a universal requirement. Select from actual sensor resistance curves to obtain a stable, unsaturated ADC span. Confirm voltage never exceeds the MCU supply/reference range. Keep the analog source impedance within the ADC datasheet's acquisition requirements or add suitable settling/buffering. Measure channel-to-channel coupling before accepting the sampling rate.
 
-Flex ADC can increase or decrease with bending; signed two-point calibration handles both. With the FSR in the shown top position, falling resistance under load normally raises ADC. Firmware grip logic assumes that increasing direction and computes positive delta above an averaged unloaded baseline. Reverse wiring requires a deliberate calculation change. Do not claim force units without an independent load-cell/reference calibration.
+With the FSR in the top position shown, falling resistance under load normally raises ADC. Firmware grip logic assumes that direction and computes positive delta above an unloaded baseline. Reverse wiring requires changing the calculation. For flex sensor direction and endpoint capture, see the [calibration guide](CALIBRATION_GUIDE.md#capture-validation).
 
 Use short analog wires, secure connectors and strain relief. Avoid sharp flex-sensor creases or mounting that restricts joint motion.
 
@@ -74,11 +72,11 @@ Nano D3 ── 1 kΩ ──+── module RXD
 
 This divides 5 V to approximately 3.33 V. Verify the module's RX absolute maximum and HIGH threshold, actual resistor tolerances and line waveform. Module TX is generally 3.3 V; confirm that it meets the ATmega328P input HIGH threshold for the installed voltage.
 
-Set the module's **data-mode UART** baud to 9600. HC-05 AT-command baud can differ from data-mode baud; follow the exact module documentation. The STATE pin is not used. OLED RX indication and manual-control lease show recent app/serial activity, not an electrically measured Bluetooth connection.
+Set the module's **data-mode UART** baud to 9600. Check the module documentation for its AT-command baud, which can differ. Leave the Bluetooth STATE pin unconnected.
 
 ## OLED
 
-SSD1306 128×64, I2C address 0x3C, SDA A4, SCL A5. Check module supply and pull-up voltage requirements. Firmware uses 100 kHz and a bounded Wire timeout; inspect rise times and existing parallel pull-ups before considering 400 kHz. OLED initialization/transfer failure disables display work without stopping sensor/control operation.
+The SSD1306 uses a 128×64 display at I2C address 0x3C. Check module supply and pull-up voltage requirements. The firmware uses 100 kHz. Inspect rise times and existing parallel pull-ups before considering 400 kHz.
 
 Rows show mode/activity, five finger movement/bend/output values, grip ADC/delta and calibration/timeout status. `B/F` derives from movement threshold; `V/-` derives from effective motor output, independently.
 
@@ -120,15 +118,6 @@ Use local ceramic decoupling (100 nF is a typical starting value) near logic/mod
 
 If using a battery, verify chemistry, protection/BMS, fuse/current limiting, charging circuit, enclosure and regulator voltage/current/thermal ratings. An unregulated single cell is not automatically a suitable Nano sensor/reference supply. VIN linear-regulator dissipation is approximately `(VIN − 5 V) × logic current`; motor power must not pass through an inadequate Nano regulator. Follow the board's external-power/USB backfeed guidance before connecting both supplies.
 
-## Assembly and verification order
+## Assembly and verification
 
-1. Identify the actual board/module/motor/supply components from markings and datasheets.
-2. With motor supply disabled, verify supply rails, shorts, polarity and default driver OFF states.
-3. Validate one sensor channel, then all six, including ADC span/noise/crosstalk.
-4. Verify OLED address and Bluetooth 9600 data-mode link.
-5. Test one driver/current/diode waveform, then replicate and test all five independently.
-6. Verify combined-start supply behavior, MCU resets and analog noise.
-7. Perform open/bent/save calibration, then haptic mode/rearm/disconnect checks.
-8. Mount on a glove only after bench electrical tests; insulate exposed nodes and add strain relief.
-
-See [Bench Test Guide](BENCH_TEST_GUIDE.md) for acceptance measurements and [Calibration Guide](CALIBRATION_GUIDE.md) for fitting/tuning. Qualified electrical review and appropriate clinical review remain necessary before supervised rehabilitation deployment; this project has no medical certification.
+Prototype one motor driver and measure its current and diode waveform before replicating it across all five outputs. Complete the electrical checks before mounting the circuits on the glove. Insulate exposed nodes and add strain relief. [Bench and soak tests](BENCH_TEST_GUIDE.md)

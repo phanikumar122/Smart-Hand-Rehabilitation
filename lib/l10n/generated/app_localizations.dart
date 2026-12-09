@@ -635,6 +635,42 @@ abstract class AppLocalizations {
   /// **'Pair your glove in Bluetooth settings, then scan.'**
   String get pairGloveHint;
 
+  /// No description provided for @webPairGloveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the glove in your computer’s Bluetooth settings, then choose it here to see live readings and record sessions.'**
+  String get webPairGloveHint;
+
+  /// No description provided for @webSerialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'To connect your glove, open this app in desktop Chrome or Edge over HTTPS or localhost.'**
+  String get webSerialUnavailable;
+
+  /// No description provided for @webSelectGlove.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a glove'**
+  String get webSelectGlove;
+
+  /// No description provided for @webConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get webConnecting;
+
+  /// No description provided for @webConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect to the glove. Check that it’s powered on and paired, then try again.'**
+  String get webConnectionFailed;
+
+  /// No description provided for @webStoredInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored in this browser'**
+  String get webStoredInBrowser;
+
   /// No description provided for @bluetoothEnabled.
   ///
   /// In en, this message translates to:
