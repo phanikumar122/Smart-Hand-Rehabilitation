@@ -4,6 +4,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
+// The sketch tests control the clock and inputs and read back each output pin.
 extern uint32_t testMillis;
 extern unsigned analogReads;
 extern std::array<uint16_t, 8> analogInputs;

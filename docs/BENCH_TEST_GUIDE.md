@@ -2,6 +2,8 @@
 
 Record the board and bootloader, sensor and divider parts, motor, driver and diode parts, regulator and battery ratings, firmware and app revisions, Bluetooth module, ambient temperature and measurement equipment. Record the phone and Android version or the desktop OS, browser version and Bluetooth adapter, depending on the client under test.
 
+Use this procedure for the assembled glove. The project records its current software test coverage in the README. [Verification status](../README.md#verification-status)
+
 ## Electrical bench sequence
 
 1. Disable motor power. Inspect all five driver circuits, diode orientation, pulldowns, grounds, polarity and insulation for wiring faults. Measure logic and module supply rails and GPIO voltage levels.
@@ -29,21 +31,22 @@ Use the physical client under test and a logic analyzer or oscilloscope on D2/D3
 | Link loss/app background/kill | Motor pulses remain bounded; MANUAL lease expires; app invalidates pending/confirmed state as appropriate |
 | Split/malformed/burst RX | Strict errors/recovery without resets, starvation or unexpected motor activation |
 | Full load | Sampling/transmission jitter and command retries remain within accepted limits with five motors/OLED active |
-| Freshness | ACK/status-only traffic cannot keep stale sensor values visible or start a session |
-| Recording interruption | Interrupt telemetry or invalidate calibration during a recording; check that the saved duration ends at the last accepted reading and recording does not auto-resume |
-| Reconnect | Pending ON commands are not replayed; authoritative mode/calibration/output status replaces guesses |
+| Freshness and live hand | Pause sensor frames while status replies continue. The hand should return to its no-signal pose, stale values should disappear and starting a timed exercise should be unavailable. |
+| Timed exercise interruption | Interrupt telemetry or invalidate calibration during an exercise. Check that its saved duration ends at the last accepted reading. Start a new exercise after recovery. |
+| Reconnect | Reconnect, confirm fresh firmware status and complete intake before collecting the next visit. Check the motor outputs for any unexpected replay of the previous connection’s ON commands. |
 | Patient intake | Confirm the intake form appears after Bluetooth connects. Verify no readings for the new connection before the profile is saved. For a repeat visit, load the saved details and confirm that the new recording appears under the same ID. Use a second ID to check that profiles and recordings stay separate. |
 | Queued database writes | Interrupt the MySQL API during a capture. Keep the app open, reconnect the API, and verify the queued sequences are saved once under the original patient. After disconnect, inspect the local SQL snapshot. |
+| Patient reanalysis and export | Use two synthetic patient IDs. For a second visit under the first ID, verify the comparison points to its previous completed visit. Export each ID, check the CSV against the documented columns and verify the selected patient and sample order. |
 
-Start with engineering targets and record actual distributions, not just one successful interaction. Suggested initial bench targets: approximately 20 ms sampling with no skipped periods in steady nominal operation; sustained telemetry near 10 Hz outside control bursts; command ACK 95th percentile under 250 ms and no unexplained timeout in 1000 paced command transactions. These are qualification targets, not measured guarantees. Log max sample gap, lost/skipped frames, retry count, median/95th/max command latency, resets and temperature. If the existing SoftwareSerial link cannot meet the chosen limits, revise the UART/controller architecture rather than calling it deterministic hard real-time.
+Start with engineering targets and record the measured distributions. Initial targets are a 20 ms sample interval with no skipped periods at steady load, telemetry near 10 Hz outside control bursts, and a 95th-percentile ACK latency under 250 ms across 1,000 paced commands with no unexplained timeouts. Log the maximum sample gap, lost or skipped frames, retries, median and worst-case latency, resets and temperature. If measured timing misses the chosen limits, review the UART and controller design before qualification.
 
 ## Browser connection and storage checks
 
 Use the physical HC-05 or HC-06 and the target desktop browser. [Browser setup and Windows pairing](SETUP_GUIDE.md#desktop-browser)
 
 1. Verify the serial picker lists the paired glove. Connect, assign a test patient ID, and check that **Settings** reports firmware 3.0 and that **Live** updates when each sensor moves.
-2. Run the **Freshness**, **Recording interruption** and **Reconnect** rows above with the browser tab open. Reconnect through the picker after interrupting the link.
-3. Disconnect the glove and open **Progress → Patient history**. Load the test ID and reanalyze the saved recording. Reopen the browser and repeat to check the database history. Perform another recording under the same ID and verify the previous recording appears in the comparison.
+2. Run the **Freshness and live hand**, **Timed exercise interruption** and **Reconnect** rows above with the tab open. Reconnect through the picker after interrupting the link.
+3. Select **Disconnect Glove** and let pending readings finish saving before closing the tab. Reopen the app and run **Patient reanalysis and export** against the saved test visits. [Recording lifecycle and unexpected closure](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 ## Long-duration soak
 

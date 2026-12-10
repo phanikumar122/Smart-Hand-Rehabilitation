@@ -19,9 +19,9 @@ Acquisition is the only ADC reader. The Bluetooth, OLED and haptic functions all
 
 | Work | Schedule |
 |---|---|
-| Sample/filter/map/haptics | Every 20 ms nominal, phase retained by unsigned subtraction |
+| Sample/filter/map/haptics | Every 20 ms nominal. Advance the schedule past any missed periods |
 | Bluetooth commands | Every loop, at most 16 buffered bytes per receive pass |
-| Haptic safety/GPIO | Before/after loop work and after processing commands/samples |
+| Haptic safety/GPIO | Check motor time and lease before and after scheduled work. Apply GPIO changes after commands and samples |
 | Sensor telemetry | Every 100 ms nominal, skipped when control traffic or saving occupies TX |
 | OLED snapshot | Every 250 ms nominal, transfer one slice during idle windows |
 | EEPROM | At most one update per 5 ms pass, only when hardware ready |
@@ -48,23 +48,37 @@ Calibration saves use a two-slot EEPROM journal. For the record layout and recov
 | Android | The app starts at the connection screen and uses `flutter_classic_bluetooth`. With **Auto Reconnect** enabled, the provider retries a dropped link up to three times, two seconds apart. |
 | Web | The dashboard opens immediately. Web Serial reads and writes through the browser-selected RFCOMM port. Each connection starts with a user gesture. |
 
-`GloveDataProvider` assembles lines from incoming chunks and routes sensor rows and control responses separately. It sends `STATUS` on connection and polls once per second while the command slot is idle. A pending command is confirmed by an ACK that matches its request ID and expected fields. The haptic panel distinguishes requested output from firmware-reported output and announces safety messages through accessible live regions.
+`GloveDataProvider` assembles lines from incoming chunks and routes sensor rows and control responses separately. It sends `STATUS` on connection and polls once per second while the command slot is idle. A pending command is confirmed by an ACK that matches its request ID and expected fields. The haptic panel shows requested and firmware-reported outputs separately and announces safety messages through accessible live regions.
 
-An unavailable initial `STATUS` leaves sensor display available. Upgraded recording and haptic controls require confirmed firmware state. For retries, write deadlines, acknowledgements and legacy operation, see the [protocol guide](PROTOCOL.md).
+An unavailable initial `STATUS` leaves the live view and assigned patient capture available. The timed exercise and upgraded haptic controls depend on confirmed firmware state. [Retries, write deadlines and legacy operation](PROTOCOL.md)
 
 ## Patient capture and reanalysis
 
-- Each successful Bluetooth connection opens patient intake. MySQL saves the profile and creates the recording together. Returning patients use the existing ID and profile revision so stale forms cannot overwrite newer details. The app keeps processing firmware control replies during intake and discards sensor frames received before the transaction is confirmed, including partial lines that started earlier.
-- The assigned patient ID and recording ID travel together with each upload. The app sends validated frames in order with a stable sequence number. MySQL checks ownership and accepts identical retries without adding duplicates.
-- Link loss, manual disconnect and provider disposal stop intake and release the patient assignment. The buffer retains readings under their original recording ID until acknowledged. The API closes the recording after its queued rows and writes the SQL snapshot. During an outage, the app retries while it is open. A full buffer triggers disconnect to protect queued readings.
-- Reanalysis uses the stored raw readings for grip statistics and elapsed sample time. Movement averages use only frames received with confirmed valid calibration. Comparison looks up the previous completed recording for the same exact patient ID.
+Each successful Bluetooth connection opens patient intake. MySQL saves the profile and creates the recording in one transaction. Returning patients use the same case-sensitive ID and the saved profile revision. The provider handles firmware replies during intake and starts accepting patient readings after the transaction succeeds. A partial line that began before assignment is dropped.
+
+Every upload includes the assigned patient ID and recording ID. The app uploads batches of up to 100 validated readings with consecutive sample numbers. The API checks that the recording belongs to that patient and treats an identical retry as already saved. The queue stays in memory and retries while the app is open. It holds up to 10,000 pending readings across recordings. Reaching that limit ends the current Bluetooth connection and leaves the buffered readings queued for retry.
+
+When the app detects link loss or a manual disconnect, it stops capture and releases the patient assignment. The API closes the recording after processing its remaining batches. A closed recording with readings gets a [SQL snapshot](SETUP_GUIDE.md#sql-files). Forcing the app to close can lose readings still in memory and leave the database recording marked open. This happened in the Chrome test. The rows already committed to MySQL remained available.
+
+The MySQL schema keeps each part of the visit under the same recording and patient relationships. [Database schema](../database/schema.sql)
+
+| Table | What it stores |
+|---|---|
+| `patients`, `patient_profiles` | Patient ID, contact and location details, care contacts, previous doctor name and profile revision |
+| `patient_recordings`, `recording_intakes` | Visit ownership, start and end times, next sample number and intake information used to recognize retries |
+| `glove_readings` | Capture time, five normalized finger values, filtered grip ADC and the calibration flag for each sample |
+| `exercise_sessions` | Summaries of timed exercises during the visit |
+
+Reanalysis uses SQL to recompute grip statistics and elapsed sample time from the saved frames. Finger and movement averages use frames marked calibrated by the app. The comparison uses the prior completed recording with readings for the same ID and skips visits still marked open.
 
 ## Live data and timed exercises
 
-- A valid sensor frame is fresh for 1.5 seconds. The watchdog checks freshness every 500 ms. Control traffic leaves sensor freshness, history and session metrics unchanged.
+- A valid sensor frame is fresh for 1.5 seconds. The watchdog checks freshness every 500 ms. Only valid sensor frames refresh the live readings or contribute to exercise metrics.
 - Recent readings are exposed as a read-only view of up to 3,000 readings from the last five minutes. Disconnect clears the live signal, recent readings and partial frame buffer.
-- With 3.0 firmware, starting a session requires a fresh sample received after valid IDLE calibration was confirmed. A session can start once any previous recording and save have finished. Stale telemetry, invalid or unknown calibration, or a disconnect ends recording at the last accepted reading. The user starts a new recording after recovery.
-- The provider owns recording timers across navigation. Only readings received during the session contribute. Maximum grip is the highest filtered ADC reading. Average movement is the integer mean across all five fingers and all accepted readings. A session with zero readings is discarded.
+- With 3.0 firmware, starting a timed exercise requires a fresh sample received after the app confirms valid calibration in `IDLE`. Wait for any previous exercise save to finish before starting another. Stale telemetry, a calibration state that prevents exercise, or disconnect ends the timed exercise at its last accepted reading. Start a new exercise after recovery. The visit continues capturing any valid frames while the glove remains connected and assigned to that patient.
+- The provider keeps the exercise timer across navigation. Only readings accepted during the exercise contribute. Maximum grip is the highest filtered ADC reading. Average movement is the integer mean across all five fingers and all accepted readings. The app discards an exercise with zero readings.
+
+The live hand animates each finger toward its own latest value. Grip changes leave the drawing still, and selecting a finger changes which reading is displayed in the detail panel. When reduced motion is enabled, the drawing updates directly to the new pose. When the signal expires, it returns to the no-signal display.
 
 New timed exercise summaries are stored in MySQL under the original recording, including when a disconnect ends an exercise. A summary contains the ID, start time, duration in whole seconds, maximum grip, average movement and reading count. **Earlier local sessions** uses `StorageService` to display prior summaries already in SharedPreferences. Those summaries have no patient ID and stay separate from patient history.
 
@@ -72,4 +86,4 @@ New timed exercise summaries are stored in MySQL under the original recording, i
 
 Host firmware tests exercise the real core and sketch with doubles for electrical and runtime boundaries. AddressSanitizer and UndefinedBehaviorSanitizer cover the exercised memory and arithmetic paths. Tests include malformed traffic, timer rollover, GPIO mapping, OLED failure and interrupted EEPROM saves.
 
-Flutter tests cover interleaved frames, request matching, command timeouts, calibration and freshness gates, recording, storage and large-text layouts. Run them using the [development checks](SETUP_GUIDE.md#development-checks).
+Flutter tests cover interleaved frames, request matching, command timeouts, calibration and freshness gates, patient capture, hand rendering and large-text layouts. The MySQL integration test exercises separate patient IDs, retried writes, reanalysis and the manual CSV. [Development checks](SETUP_GUIDE.md#development-checks)

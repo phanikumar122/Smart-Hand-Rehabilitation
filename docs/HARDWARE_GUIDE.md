@@ -1,6 +1,6 @@
 # Smart Glove App hardware guide — Classic Nano glove
 
-This guide documents the firmware's pin map and the circuits required to build it. Repository documents identify the intended Nano, sensors, HC-05/HC-06 and SSD1306, but do **not** establish the installed motor model/current, exact supply rating, MOSFET/transistor part numbers, battery protection or physical bootloader. Verify those details on the actual assembly and record measurements in the bench log.
+This guide describes the Classic Nano pin map and the sensor, radio, display and motor circuits it expects. On the assembled unit, identify the actual motor model and ratings, supply, driver parts, battery protection and bootloader. Record those in the bench log before operating the glove. [Firmware pin definitions](../arduino/smart_glove/smart_glove.ino)
 
 ## Firmware and app used with this wiring
 
@@ -24,18 +24,18 @@ Use a Classic Nano or ATmega328P-compatible board with A6 and A7 physically expo
 | Bluetooth module RXD | D3 | SoftwareSerial transmit, protected divider |
 | OLED SDA | A4 | I2C |
 | OLED SCL | A5 | I2C |
-| Thumb motor driver | D11 | ON/OFF control, not direct motor power |
+| Thumb motor driver | D11 | Active-high logic output to a separate motor driver |
 | Index motor driver | D10 | Independent driver |
 | Middle motor driver | D9 | Independent driver |
 | Ring motor driver | D6 | Independent driver |
 | Pinky motor driver | D5 | Independent driver |
-| USB diagnostics/upload | D0/D1 hardware UART | Bluetooth uses D2/D3, not these pins |
+| USB diagnostics/upload | D0/D1 hardware UART | USB diagnostics use 115200 baud |
 
 A4/A5 are reserved for the OLED. Verify board markings and finger order before wiring.
 
 ## Sensor dividers
 
-The documented starting circuit is:
+Use this divider as the starting circuit for each ADC input.
 
 ```text
 regulated sensor supply ── sensor ──+── ADC input
@@ -45,7 +45,7 @@ regulated sensor supply ── sensor ──+── ADC input
                                   GND
 ```
 
-10 kΩ is a starting divider value, not a universal requirement. Select from actual sensor resistance curves to obtain a stable, unsaturated ADC span. Confirm voltage never exceeds the MCU supply/reference range. Keep the analog source impedance within the ADC datasheet's acquisition requirements or add suitable settling/buffering. Measure channel-to-channel coupling before accepting the sampling rate.
+Start with 10 kΩ and choose the final divider resistance from the sensor's measured response. Aim for a stable ADC span that stays within the MCU supply and reference range. Keep the analog source impedance within the ADC datasheet's acquisition requirements or add suitable settling or buffering. Measure channel-to-channel coupling before accepting the sampling rate.
 
 With the FSR in the top position shown, falling resistance under load normally raises ADC. Firmware grip logic assumes that direction and computes positive delta above an unloaded baseline. Reverse wiring requires changing the calculation. For flex sensor direction and endpoint capture, see the [calibration guide](CALIBRATION_GUIDE.md#capture-validation).
 
@@ -78,7 +78,7 @@ Set the module's **data-mode UART** baud to 9600. Check the module documentation
 
 The SSD1306 uses a 128×64 display at I2C address 0x3C. Check module supply and pull-up voltage requirements. The firmware uses 100 kHz. Inspect rise times and existing parallel pull-ups before considering 400 kHz.
 
-Rows show mode/activity, five finger movement/bend/output values, grip ADC/delta and calibration/timeout status. `B/F` derives from movement threshold; `V/-` derives from effective motor output, independently.
+Rows show the mode, recent serial activity, finger movement, grip ADC and delta, and calibration or timeout status. `B/F` follows the bend threshold. `V/-` shows the separate driver output. Verify actual vibration at the motor during bench testing.
 
 ## Five independent motor drivers
 

@@ -15,6 +15,7 @@ struct TestWire {
   void write(uint8_t b) { current.push_back(b); }
   uint8_t endTransmission() {
     transactions.push_back(current);
+    // Let tests check scheduler behavior while the display consumes bus time.
     testMillis += 2;
     return fail ? 4 : 0;
   }

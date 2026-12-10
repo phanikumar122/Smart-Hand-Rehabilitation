@@ -6,3 +6,5 @@
 * database loo store cheyyatam. ,  doctors ki every week ki csv file ni send cheyyatam with regex format automation.
 * patient id ni batti data ni analyze cheyyali. --preferred SQL (demo docs extraction should be tested after the implementation).
 * HARDWARE Understanding ** Preferable **;
+
+For current progress and verification, see README.md. Jetson Nano setup is in docs/SETUP_GUIDE.md.

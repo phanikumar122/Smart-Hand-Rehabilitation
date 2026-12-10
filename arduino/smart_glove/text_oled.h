@@ -3,7 +3,7 @@
 #include <Wire.h>
 #include <avr/pgmspace.h>
 
-// Five-column glyphs stored in flash. No framebuffer or dynamic allocation.
+// The OLED draws text from five-column glyphs kept in flash to save SRAM.
 static const uint8_t SG_FONT[][5] PROGMEM = {{0x3E, 0x51, 0x49, 0x45, 0x3E},
                                              {0, 0x42, 0x7F, 0x40, 0},
                                              {0x42, 0x61, 0x51, 0x49, 0x46},
@@ -49,6 +49,7 @@ public:
   bool begin() {
     Wire.begin();
     Wire.setClock(100000);
+    // Bound the time spent waiting on a stuck I2C bus.
     Wire.setWireTimeout(2500, true);
     static const uint8_t init[] PROGMEM = {
         0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0,    0x40, 0x8D,
@@ -72,6 +73,7 @@ public:
   void step() {
     if (!active_ || rowDone())
       return;
+    // Set the SSD1306 page and starting column before sending the pixel bytes.
     Wire.beginTransmission(0x3C);
     Wire.write(uint8_t(0));
     Wire.write(uint8_t(0xB0 | page_));
@@ -83,6 +85,8 @@ public:
     }
     Wire.beginTransmission(0x3C);
     Wire.write(uint8_t(0x40));
+    // Draw just 16 columns per call. Each character has five glyph columns
+    // followed by one blank column for spacing.
     for (uint8_t i = 0; i < 16; ++i) {
       uint8_t x = column_ + i, cell = x / 6, sub = x % 6, value = 0;
       if (cell < 21 && sub < 5) {
@@ -103,6 +107,7 @@ public:
       }
       Wire.write(value);
     }
+    // Give up display updates on a bus fault so the glove can keep sampling.
     if (Wire.endTransmission() != 0 || Wire.getWireTimeoutFlag()) {
       active_ = false;
       Wire.clearWireTimeoutFlag();

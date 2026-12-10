@@ -2,13 +2,13 @@
 
 Smart Glove App is the Android and web companion for an Arduino Nano rehabilitation glove. The glove reads five flex sensors and a grip sensor, drives five independent vibration motors, and displays its state on an SSD1306 OLED. The HC-05 or HC-06 module connects the glove through Bluetooth Classic.
 
-The Flutter app provides a live hand view, guided calibration, haptic controls and patient history in English, Telugu and Hindi. After the glove connects, save the patient’s contact details and care contacts to start a MySQL recording. Disconnecting ends capture and writes a SQL snapshot of the saved readings. Look up the same patient ID to reanalyze older recordings or compare a repeat visit.
+The Flutter app provides a live hand view, guided calibration, haptic controls and patient history in English, Telugu and Hindi. After the glove connects, save the patient’s details to start a MySQL recording. Use the same patient ID to compare visits and use **Export file** to download that patient’s saved readings.
 
 ## Start here
 
 | Guide | What it covers |
 |---|---|
-| [Setup](docs/SETUP_GUIDE.md) | Set up MySQL, run Android or the web app, pair the glove and review patient recordings |
+| [Setup](docs/SETUP_GUIDE.md) | Set up MySQL, run Android or the web app, use a Jetson Nano, and review or export patient recordings |
 | [Hardware](docs/HARDWARE_GUIDE.md) | Pin map, sensor dividers, protected motor drivers and power supply |
 | [Calibration](docs/CALIBRATION_GUIDE.md) | Open-hand and bent-hand captures, EEPROM recovery and sensor tuning |
 | [Protocol](docs/PROTOCOL.md) | 3.0 sensor frames, commands, acknowledgements, haptic limits and legacy compatibility |
@@ -17,6 +17,12 @@ The Flutter app provides a live hand view, guided calibration, haptic controls a
 
 ## Verification status
 
-The Android and web builds passed, and the Chrome connection and recording flow was exercised with simulated serial data. The physical browser connection still needs a bench test. Electrical reliability and clinical suitability require separate qualification.
+The latest software check passed 82 Flutter tests, two API tests against MySQL, and the Android and web builds. Chrome was exercised at desktop and phone widths. The Android emulator verified hand movement, reduced motion, signal loss and saving a CSV through the file picker. These checks used simulated glove data. [GitHub Validation](https://github.com/phanikumar122/Smart-Hand-Rehabilitation/actions/runs/48371537538)
+
+Physical Bluetooth pairing, sensor response, motor behavior and Jetson Nano setup still need bench verification. Electrical reliability and clinical suitability require separate qualification. [Bench and soak tests](docs/BENCH_TEST_GUIDE.md)
+
+CSV export is available on demand. Weekly report generation and delivery to doctors are pending. The required report regex or an accepted sample and the demo document with expected extraction output are still needed for acceptance testing. [Current export format](docs/SETUP_GUIDE.md#export-a-patients-hand-readings)
+
+Force-closing the app can leave a visit marked open in MySQL. Use **Disconnect Glove** and leave the app open while pending readings save. [Recording lifecycle](docs/DATA_FLOW.md#patient-capture-and-reanalysis)
 
 Standard copyright restrictions apply.

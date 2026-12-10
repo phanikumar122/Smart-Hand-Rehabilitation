@@ -12,6 +12,7 @@ std::array<bool, 20> pinOutputs = {};
 TestSerial Serial;
 TestEeprom EEPROM;
 TestWire Wire;
+// Compile the real sketch against the test peripherals above.
 #include "../smart_glove/smart_glove.ino"
 
 static Calibration fixture() {
@@ -34,6 +35,7 @@ static void runFor(uint32_t ms) {
   }
 }
 static void rebootCore() {
+  // Recreate RAM state while preserving the EEPROM bytes for the boot check.
   glove = GloveCore(sendAcknowledgement);
   currentSlot = -1;
   recordSequence = 0;
@@ -64,8 +66,8 @@ int main() {
   runFor(1100);
   assert(!pinOutputs[9]);
   assert(bluetooth.tx.find("EVT,VIB,3,TIMEOUT,0\n") != std::string::npos);
-  // Actual sketch scheduler samples only once per interval; OLED/TX never read
-  // ADC.
+  // Each scheduled sample accounts for all six ADC reads, even with an active
+  // display and serial link.
   unsigned before = analogReads;
   unsigned periodsBefore = lastSample;
   runFor(400);
@@ -86,7 +88,7 @@ int main() {
   assert(frames >= 10);
   for (const auto &transaction : Wire.transactions)
     assert(transaction.size() <= 32);
-  // Destination slot is invalid until the final commit; reboot keeps old data.
+  // Reboot mid-write to check that startup keeps the last complete record.
   bluetooth.inject("<Q:2:CAL:RESET>");
   runFor(50);
   assert(EEPROM.data[34] == 0 && EEPROM.data[0] == 0xA5);

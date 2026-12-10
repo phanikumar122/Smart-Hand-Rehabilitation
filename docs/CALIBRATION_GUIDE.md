@@ -5,10 +5,10 @@ Begin calibration after the motor drivers and power supplies pass the [electrica
 ## First use
 
 1. Fit the glove and route wires with strain relief. Verify each channel responds to its intended finger and unloaded grip is stable.
-2. Connect the glove from Android or the web. Open **Settings → Glove calibration** and confirm the firmware reports `3.0`. Stop any active recording before starting a capture.
+2. Connect the glove from Android or the web and complete patient intake. Use a test patient ID for bench work. Open **Settings → Glove calibration** and confirm that the firmware reports `3.0`. Stop any active timed exercise before starting a capture. Patient capture continues during calibration, and reanalysis uses only calibrated samples for movement averages.
 3. Hold a comfortable open hand with no pressure on the FSR. Tap **Capture open hand** and hold still until completion, approximately 1.3 seconds.
 4. Bend each finger through a comfortable intended exercise range. Do not force a fully closed hand. Tap **Capture bent hand** and hold still until completion.
-5. Tap **Save calibration**. Wait for confirmed saving and then refreshed valid firmware status.
+5. Tap **Save calibration**. Wait for the app to confirm the save and show valid firmware status in `IDLE`. A fresh sensor sample allows the next timed exercise to begin.
 6. Move each finger independently, check open near 0 and calibrated bend near 90, then verify grip response.
 
 **Cancel calibration** discards the candidate in memory and restores the previous active calibration. **Reset calibration** commits an invalid record and requires a new open-hand and bent-hand capture followed by a save. At startup the glove loads saved calibration or starts uncalibrated.
@@ -25,7 +25,7 @@ Mapping per finger is signed `(filtered - open) * 90 / (closed - open)`, constra
 
 EEPROM uses two 34-byte records at addresses 0 and 34: magic `A5 4E`, version 1, validity byte, 16-bit sequence, five open endpoints, five bent endpoints, grip baseline/ON/OFF deltas, CRC-16/CCITT-FALSE (initial FFFF, polynomial 1021), all multibyte values little endian. CRC covers bytes 0–31.
 
-The inactive destination is invalidated before its body is written and its first magic byte is committed last. Writes use `EEPROM.update`, at most one byte per scheduled 5 ms pass while EEPROM is ready. Final readback precedes the save/reset ACK. A reset is a newer invalid record, so reboot does not resurrect an older valid calibration. Invalid magic/version/CRC/spans are rejected; newest validly encoded record is selected, or safe uncalibrated defaults are used. Power-loss recovery is tested with a hardware double and still requires physical power-interruption tests.
+The firmware invalidates the alternate slot before writing its body. It writes the first magic byte last, then reads back the record before sending the save or reset ACK. Each scheduled pass writes at most one byte with `EEPROM.update` when EEPROM is ready. Reset writes a newer record marked invalid so the glove stays uncalibrated after reboot. On startup, the firmware chooses the newest complete record that passes validation. If neither slot passes, it uses uncalibrated defaults. The host test covers interrupted writes. Physical power-interruption testing is still pending. [Bench tests](BENCH_TEST_GUIDE.md#functional-and-timing-tests)
 
 ## Tuning defaults
 

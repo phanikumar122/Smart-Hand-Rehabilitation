@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+// Keep protocol strings in AVR flash. Host builds use the same logic with
+// ordinary C string functions.
 #ifdef __AVR__
 #include <avr/pgmspace.h>
 #define SG_P(text) PSTR(text)
@@ -20,7 +22,8 @@
   snprintf(buffer, capacity, format, __VA_ARGS__)
 #endif
 
-// This core has no Arduino, heap, GPIO or wall-clock dependency.
+// Callers supply time in milliseconds. Unsigned subtraction handles millis()
+// rollover when comparing against these short intervals.
 inline bool elapsed(uint32_t now, uint32_t then, uint32_t interval) {
   return uint32_t(now - then) >= interval;
 }
@@ -45,7 +48,7 @@ inline bool validCalibration(const Calibration &c) {
   return true;
 }
 
-// Explicit little-endian format; never persist native struct padding.
+// Fixed little-endian layout so the EEPROM format stays independent of C++ layout.
 struct CalibrationRecord {
   static const uint8_t size = 34;
   static uint16_t read16(const uint8_t *b) {
@@ -66,6 +69,7 @@ struct CalibrationRecord {
     return value;
   }
   static bool newer(uint16_t a, uint16_t b) {
+    // Adjacent journal sequence numbers stay ordered when 65535 wraps to zero.
     return a != b && uint16_t(a - b) < 0x8000;
   }
   static void encode(const Calibration &c, uint16_t seq, uint8_t *b) {
@@ -108,15 +112,19 @@ struct CalibrationRecord {
 
 struct SensorFrame {
   uint16_t raw[6], filtered[6];
+  // Each value expresses calibrated finger travel on a scale from 0 to 90.
   uint8_t angle[5];
   uint16_t grip, gripDelta;
 };
 
+// The core works on bytes, readings and timestamps supplied by the sketch.
+// Host tests can run it without Arduino libraries or hardware.
 class GloveCore {
 public:
   static const uint16_t sampleInterval = 20;
+  // Use these timing limits for bench tests. Supervised use needs separate qualification.
   static const uint16_t motorLimit =
-      1000; // Bench defaults, not clinical limits.
+      1000;
   static const uint16_t cooldown = 2000;
   static const uint16_t leaseLimit = 3000;
   static const uint8_t calibrationSamples = 64;
@@ -184,6 +192,7 @@ public:
                 unsigned(frame_.grip));
   }
   void receive(char byte, uint32_t now) {
+    // An opening marker always starts a fresh frame, even after damaged input.
     if (byte == '<') {
       if (receiving_)
         rawError("MALFORMED");
@@ -219,6 +228,8 @@ public:
       length_ = 0;
       rawError("INCOMPLETE");
     }
+    // The module gives us serial bytes only. The lease turns off manual
+    // requests when the client stops renewing them.
     if (manual_ && leaseArmed_ && elapsed(now, leaseTime_, leaseLimit)) {
       manualRequest_ = 0;
       leaseArmed_ = false;
@@ -228,6 +239,7 @@ public:
     apply(now);
   }
   void sample(const uint16_t *raw, uint32_t now) {
+    // Start the integer running average at the first reading to avoid a ramp from zero.
     for (uint8_t i = 0; i < 6; ++i) {
       frame_.raw[i] = raw[i] > 1023 ? 1023 : raw[i];
       if (!filterReady_)
@@ -239,6 +251,7 @@ public:
       frame_.filtered[i] = (ema_[i] + filterDivisor / 2) / filterDivisor;
     }
     filterReady_ = true;
+    // Signed arithmetic supports sensors whose ADC value falls as the finger bends.
     for (uint8_t i = 0; i < 5; ++i) {
       int32_t angle = 0;
       if (active_.valid)
@@ -273,8 +286,8 @@ public:
       active_ = candidate_;
       saved_ = active_.valid;
       phase_ = Idle;
-      // Sampling during the write used the old calibration. Do not apply
-      // those requests or publish that frame under the newly committed state.
+      // Wait for a fresh sample under the new calibration before resuming
+      // telemetry or automatic motor requests.
       automatic_ = 0;
       gripActive_ = false;
       filterReady_ = false;
@@ -287,6 +300,7 @@ public:
 
 private:
   enum Phase : uint8_t { Idle, Open, Closed, OpenReady, Ready, Saving, Failed };
+  // Keep using the active calibration until a candidate passes EEPROM readback.
   Calibration active_, candidate_;
   SensorFrame frame_;
   uint16_t ema_[6];
@@ -352,6 +366,8 @@ private:
     emit_(line);
   }
   void apply(uint32_t now) {
+    // Only IDLE can energize motors. A tripped finger also needs a released
+    // request and an elapsed cooldown before it can run again.
     uint8_t requested = phase_ != Idle ? 0
                         : manual_      ? manualRequest_
                         : active_.valid && filterReady_ ? automatic_
@@ -372,6 +388,7 @@ private:
         if ((tripped_ & bit) && elapsed(now, offSince_[i], cooldown))
           tripped_ &= uint8_t(~bit);
       } else if (!(tripped_ & bit) && !(effective_ & bit)) {
+        // Start the timer on the actual OFF-to-ON transition.
         effective_ |= bit;
         onSince_[i] = now;
       }
@@ -390,6 +407,8 @@ private:
     }
   }
   void collectCalibration() {
+    // Track the two extremes at each end and a running sum. This gives a
+    // trimmed mean and a stability check without keeping all 64 samples.
     for (uint8_t i = 0; i < 6; ++i) {
       uint16_t v = frame_.raw[i];
       sums_[i] += v;
@@ -407,6 +426,7 @@ private:
     if (++count_ < calibrationSamples)
       return;
     bool open = phase_ == Open;
+    // Only the open capture needs the unloaded grip reading.
     for (uint8_t i = 0; i < (open ? 6 : 5); ++i) {
       if (high2_[i] - low2_[i] > stableSpread) {
         phase_ = Failed;
@@ -457,6 +477,7 @@ private:
       }
       commandId_ = uint16_t(id);
       payload = p + 1;
+      // Matching the previous ID allows a retry without applying the command again.
       if (commandId_ == previousId_) {
         if (strcmp(previousCommand_, payload) != 0) {
           replyConstant(SG_P("ERR"), SG_P("CMD"), SG_P("ID_REUSE"), false);
@@ -470,7 +491,7 @@ private:
           return;
         }
         if (previousReply_[0]) {
-          // Cached acceptance must not resurrect a state that has timed out.
+          // Show the current motor mask if outputs changed after the first reply.
           if (SG_PREFIX(previousReply_, "ACK,", 4) == 0 &&
               (SG_PREFIX(payload, "VIB:", 4) == 0 ||
                SG_PREFIX(payload, "MODE:", 5) == 0)) {
@@ -512,7 +533,7 @@ private:
       manualRequest_ = 0;
       leaseArmed_ = manual_;
       leaseTime_ = now;
-      // Changing modes must not clear a safety trip.
+      // A mode change keeps any existing safety trip in effect.
       apply(now);
       char detail[20];
       SG_SNPRINTF(detail, sizeof(detail), "%s,%u", manual_ ? "MANUAL" : "AUTO",
@@ -568,7 +589,7 @@ private:
       else
         SG_SNPRINTF(detail, sizeof(detail), "%c,%c,%u", target[0], comma[1],
                     unsigned(effective_));
-      // All-off is allowed during a save without evicting its replay entry.
+      // Reply to All off during a save and keep the save's reply available for retry.
       reply("ACK", "VIB", detail, phase_ != Saving);
       return;
     }
@@ -608,6 +629,7 @@ private:
         replyConstant(SG_P("ERR"), SG_P("CAL"), SG_P("BUSY"));
         return;
       }
+      // Store a newer invalid record so reboot also remembers the reset.
       memset(&candidate_, 0, sizeof(candidate_));
       candidate_.gripOn = 80;
       candidate_.gripOff = 40;

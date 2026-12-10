@@ -1,6 +1,7 @@
-/* Smart Glove App 3.0: Classic Nano / ATmega328P, Bluetooth Classic SPP at 9600.
- * Cooperative soft real-time scheduling; SoftwareSerial is not full duplex.
- * See docs/PROTOCOL.md and docs/HARDWARE_GUIDE.md before bench operation.
+/* Smart Glove App 3.0 runs on a Classic Nano with a 9600-baud Bluetooth link.
+ * This sketch schedules the hardware work. GloveCore interprets commands,
+ * processes sensor readings and decides which motors may run.
+ * See docs/PROTOCOL.md and docs/HARDWARE_GUIDE.md for bench setup.
  */
 #include "glove_core.h"
 #include "text_oled.h"
@@ -9,6 +10,7 @@
 #include <SoftwareSerial.h>
 #include <avr/eeprom.h>
 
+// Keep the flex inputs and motor outputs in the same thumb-to-pinky order.
 const uint8_t flexPins[5] = {A0, A1, A2, A3, A6};
 const uint8_t forcePin = A7;
 const uint8_t motorPins[5] = {11, 10, 9, 6, 5};
@@ -16,6 +18,7 @@ const uint16_t sendInterval = 100, displayInterval = 250;
 SoftwareSerial bluetooth(2, 3);
 TextOled display;
 
+// A fixed queue bounds how much SRAM serial replies can use during a burst.
 char txQueue[3][64];
 uint8_t txHead = 0, txCount = 0, txOffset = 0, pendingTimeouts = 0;
 bool txOverflow = false;
@@ -25,6 +28,7 @@ uint32_t lastDiagnostics = 0;
 uint8_t physicalMask = 0, reportedMask = 0;
 
 void enqueue(const char *line) {
+  // Reserve room for the newline and the terminating zero in each slot.
   if (txCount == 3 || strlen(line) > 62) {
     txOverflow = true;
     return;
@@ -42,6 +46,8 @@ void enqueueConstant(const __FlashStringHelper *text) {
 }
 
 void sendAcknowledgement(const char *line) {
+  // Keep one pending timeout per finger. The transmitter adds the current
+  // motor mask when it queues that event.
   if (strncmp(line, "EVT,VIB,", 8) == 0 && line[8] >= '1' && line[8] <= '5') {
     pendingTimeouts |= uint8_t(1 << (line[8] - '1'));
   } else
@@ -56,6 +62,7 @@ uint8_t writeStep = 0, destinationSlot = 0;
 bool writing = false;
 
 void initializePins() {
+  // Set the output latch LOW before enabling each motor driver pin.
   for (uint8_t i = 0; i < 5; ++i) {
     digitalWrite(motorPins[i], LOW);
     pinMode(motorPins[i], OUTPUT);
@@ -63,6 +70,7 @@ void initializePins() {
 }
 
 void loadCalibration() {
+  // The newest complete slot wins, including a completed calibration reset.
   Calibration selected = {};
   bool found = false;
   for (uint8_t slot = 0; slot < 2; ++slot) {
@@ -92,10 +100,13 @@ void saveCalibration(uint32_t now) {
     writing = true;
     writeStep = 0;
   }
+  // Give the rest of the loop time to run between EEPROM bytes.
   if (!elapsed(now, lastEeprom, 5) || !eeprom_is_ready())
     return;
   lastEeprom = now;
   const uint16_t base = destinationSlot * sizeof(record);
+  // Invalidate the alternate slot first. Restore its first magic byte after
+  // the body is written, then read back the entire record before replying.
   if (writeStep == 0)
     EEPROM.update(base, 0);
   else if (writeStep < sizeof(record))
@@ -119,6 +130,7 @@ void saveCalibration(uint32_t now) {
 }
 
 void applyHapticOutputs() {
+  // Use the output mask approved by the core's motor safety checks.
   const uint8_t desired = glove.outputMask();
   for (uint8_t i = 0; i < 5; ++i) {
     const uint8_t bit = uint8_t(1 << i);
@@ -129,6 +141,7 @@ void applyHapticOutputs() {
 }
 
 void receiveBluetoothCommands() {
+  // A busy serial link still leaves time for sampling and motor safety checks.
   for (uint8_t count = 0; count < 16 && bluetooth.available(); ++count) {
     lastRx = millis();
     glove.receive(char(bluetooth.read()), lastRx);
@@ -139,6 +152,8 @@ void receiveBluetoothCommands() {
 }
 
 void sampleSensors(uint32_t now) {
+  // Read the ADC here once per sample. The display and serial output use the
+  // frame that GloveCore builds from these six readings.
   uint16_t raw[6];
   for (uint8_t i = 0; i < 5; ++i)
     raw[i] = analogRead(flexPins[i]);
@@ -147,6 +162,7 @@ void sampleSensors(uint32_t now) {
 }
 
 void sendSensorFrame() {
+  // Telemetry can skip a turn while the link or EEPROM writer is busy.
   if (txCount || pendingTimeouts || writing || !glove.telemetryReady() ||
       glove.receivingCommand())
     return;
@@ -179,7 +195,8 @@ void pumpTransmission(uint32_t now) {
   }
   if (!txCount)
     return;
-  // One byte per loop bounds each SoftwareSerial blind interval to ~1.04 ms.
+  // Sending one byte per pass leaves a chance to receive between bytes.
+  // SoftwareSerial takes about 1.04 ms per byte on this link.
   bluetooth.write(uint8_t(txQueue[txHead][txOffset++]));
   if (!txQueue[txHead][txOffset]) {
     txOffset = 0;
@@ -200,6 +217,7 @@ void updateDisplay(uint32_t now) {
     if (!elapsed(now, lastDisplay, displayInterval))
       return;
     lastDisplay = now;
+    // Keep readings and motor indicators together while the rows are drawn.
     displayPage = 0;
     displayFrame = glove.frame();
     displayMask = glove.outputMask();
@@ -253,6 +271,7 @@ void loop() {
   glove.tick(now);
   applyHapticOutputs();
   if (elapsed(now, lastSample, GloveCore::sampleInterval)) {
+    // Advance by the elapsed periods to keep the sampling schedule in phase.
     uint32_t periods = uint32_t(now - lastSample) / GloveCore::sampleInterval;
     missedSamples += periods - 1;
     lastSample += periods * GloveCore::sampleInterval;
@@ -272,11 +291,13 @@ void loop() {
     }
     sendSensorFrame();
   }
+  // Give the display one slice when serial is quiet and the next sample is due later.
   if (!txCount && !bluetooth.available() && !glove.receivingCommand() &&
       elapsed(now, lastRx, 4) && uint32_t(now - lastSample) < 15)
     updateDisplay(now);
   pumpTransmission(millis());
   receiveBluetoothCommands();
+  // Take another safety pass after the serial and display work.
   glove.tick(millis());
   applyHapticOutputs();
   now = millis();

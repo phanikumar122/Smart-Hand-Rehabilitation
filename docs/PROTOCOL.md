@@ -71,7 +71,9 @@ ACK,id,STATUS,3.0,AUTO|MANUAL,valid,phase,saved,mask
 ERR,id,topic,reason
 ```
 
-`valid` / `saved`: `0` or `1`. `valid` describes active calibration; `saved` describes its valid persisted state. During a new capture, previous calibration can remain valid/saved while candidate values are incomplete. `phase`: `IDLE`, `OPEN`, `CLOSED`, `OPEN_READY`, `READY`, `SAVING`, `FAILED`. Only IDLE plus valid calibration permits recording in upgraded mode.
+`valid` and `saved` are `0` or `1`. The first describes active calibration and the second reports its valid saved state. During a new capture, the previous calibration can still be active and saved while the candidate is incomplete. The `phase` field is one of `IDLE`, `OPEN`, `CLOSED`, `OPEN_READY`, `READY`, `SAVING` or `FAILED`.
+
+With 3.0 firmware, the app requires confirmed valid calibration in `IDLE` and a fresh sample to start a timed exercise. The assigned patient’s visit can capture valid sensor frames in other phases, and the app marks which samples it can use for movement statistics. [Patient capture and reanalysis](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 Known error topics/reasons:
 
@@ -90,7 +92,7 @@ EVT,CAL,OPEN|CLOSED,DONE|UNSTABLE
 EVT,CAL,CLOSED,INVALID_SPAN
 ```
 
-Capture ACK confirms **start**, not completion. EVT reports completion/error; the app does not rewind a completed phase if a retried start ACK arrives later. Periodic STATUS recovers state if an event is missed. Save/reset ACK confirms EEPROM readback; AUTO remains inhibited and telemetry is not sent until a new sample has been processed with the committed calibration. Motor ACK reports the effective output after applying the request. Subsequent timeout/output events and STATUS supersede earlier ACK state. Automatic output events are coalesced at the telemetry interval; timeout events are queued by finger with the latest output mask.
+The capture ACK confirms that sampling started. An EVT reports the result, and a delayed start ACK leaves a completed phase intact. Periodic STATUS recovers the phase if an event is missed. Save and reset ACKs confirm EEPROM readback. AUTO and telemetry wait for a new sample under the committed calibration. A motor ACK reports the effective output after applying the request. Later timeout or output events and STATUS update that mask. The firmware groups output changes at the telemetry interval and queues one pending timeout event per finger.
 
 ## Haptic state and safety
 
@@ -120,4 +122,4 @@ Accepted VIB, mode, status and ping commands refresh the MANUAL lease. When the 
 
 SoftwareSerial is half-duplex. A byte takes about 1.04 ms at 9600 baud, and the longest sensor line is 20 bytes including LF. Firmware transmits one byte per loop and pauses while receiving a marked command. A collision can still occur on the first command byte. Measure actual jitter, retries and frame loss using the [bench guide](BENCH_TEST_GUIDE.md).
 
-An older app can read the current sensor frames and send the original VIB commands. Confirmation and guided calibration require the upgraded app. With older firmware, the upgraded app displays live readings and offers **Settings → Use legacy firmware** for recording and original VIB commands. The switch is available until the app confirms protocol 3.0 for the connection. Legacy mode uses the old six-field measurements and exact VIB bytes, leaves output unconfirmed, and relies on the older firmware's motor safeguards. Each connection starts with legacy mode off, even when a status ACK is missing.
+An older app can read the current sensor frames and send the original VIB commands. Confirmation and guided calibration require the upgraded app. With older firmware, the upgraded app displays live readings and collects valid frames for an assigned patient. **Settings → Use legacy firmware** enables timed exercises and original VIB commands. The switch is available until the app confirms protocol 3.0 for the connection. In legacy mode the app sends the original VIB bytes, leaves output unconfirmed and relies on the older firmware’s motor safeguards. It stores the readings as uncalibrated for patient reanalysis. Each connection starts with legacy mode off.

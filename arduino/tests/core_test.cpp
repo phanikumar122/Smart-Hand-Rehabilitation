@@ -16,6 +16,7 @@ static Calibration validCalibration() {
     c.open[i] = 100;
     c.closed[i] = 300;
   }
+  // The index divider reads lower when bent. Use it to exercise signed mapping.
   c.open[1] = 800;
   c.closed[1] = 600;
   c.gripBase = 100;

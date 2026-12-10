@@ -1,13 +1,13 @@
 # Smart Glove App setup guide
 
-Use this guide to run the app on Android or in a desktop browser, upload the firmware, and pair the glove.
+Use this guide to set up the local MySQL API, run the Android or web app, upload the Arduino firmware and record a visit.
 
 ## Install the development tools
 
 - Install Git and Flutter 3.50.1 with Dart 3.14.0, the versions used by the Validation workflow. Add `flutter/bin` to your `PATH`.
 - For Android, install Android Studio, Android SDK Platform Tools and JDK 17. Add the Android platform-tools directory to your `PATH`. Use a physical phone running Android API 24 or newer.
 - For the web connection, use desktop Chrome 117 or later, or desktop Edge with Web Serial support.
-- For patient recording, install Node.js 22.9 or later and MySQL 8.0.16 or later on the workstation that runs the API.
+- For patient recording, install Node.js 22.9 or later on the API host. Use MySQL 8.0.16 or later for the database.
 - For the firmware, install Arduino IDE or Arduino CLI. Use a Classic Nano with an ATmega328P and exposed A6/A7 inputs.
 
 Check Flutter and, for Android builds, accept the SDK licenses.
@@ -39,16 +39,16 @@ GRANT SELECT, INSERT, UPDATE ON smart_glove.* TO 'smart_glove_app'@'127.0.0.1';
 
 On an existing installation, rerun `SOURCE database/schema.sql;` with the administrator account before restarting the API. This adds the intake tables to the database alongside existing recordings.
 
-Copy `server/.env.example` to `server/.env`. Set `MYSQL_PASSWORD` and the port of your MySQL instance. For a TLS connection, set `MYSQL_TLS_CA` to the CA certificate file for that instance.
+Copy `server/.env.example` to `server/.env`. Set `MYSQL_PASSWORD` and confirm `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER` and `MYSQL_DATABASE` match the database and account you created. For a TLS connection, set `MYSQL_TLS_CA` to the absolute path of the CA certificate. Git ignores the local configuration file.
 
 ```bash
 npm --prefix server ci
 npm --prefix server start
 ```
 
-The API listens on the workstation at `http://127.0.0.1:8420`. Open `/api/health` on that address to verify the schema and connection. MySQL credentials are read by the API.
+The API listens on loopback. With the default port, open [the health endpoint](http://127.0.0.1:8420/api/health) and confirm that it returns `{"ok":true}`. The API uses the MySQL credentials from the server configuration.
 
-The initialized Windows instance in `database/.local/data` uses port 3307. To restart that instance, run this in a separate terminal from the repository root.
+If you already initialized a separate Windows MySQL instance in `database/.local/data`, set `MYSQL_PORT=3307` in `server/.env` and start that instance in a separate terminal.
 
 ```powershell
 $gloveDataDir = (Resolve-Path 'database/.local/data').Path
@@ -79,6 +79,8 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 To install manually, copy `build/app/outputs/flutter-apk/app-debug.apk` to the phone’s Downloads folder, open it in Files, allow installation from that source if prompted, then open **Smart Glove App**.
 
+The installed APK still uses the API on port 8420. Set up the same `adb reverse` mapping before recording on the phone.
+
 ## Run in a browser
 
 Build the web app. The running API serves `build/web` at `http://127.0.0.1:8420/`.
@@ -94,6 +96,30 @@ flutter run -d chrome --web-hostname localhost --web-port 8421 --dart-define=SMA
 ```
 
 Web Serial requires HTTPS or a loopback address for development. [Chrome’s Web Serial documentation](https://developer.chrome.com/blog/serial-over-bluetooth)
+
+## Use a Jetson Nano
+
+Use builds of Node.js and Arduino CLI that support the Jetson’s Linux image and CPU architecture. Check the architecture with `uname -m` and the tools with `node --version` and `arduino-cli version`.
+
+### Serve the web app from the Jetson
+
+1. Clone the project on the Jetson. Build the web bundle on a machine with the [development tools](#install-the-development-tools), using the same project revision. Copy the resulting `build/web` directory to the same location in the Jetson checkout.
+2. Configure MySQL, install the server dependencies and start the API. Then confirm the health endpoint on the Jetson. [MySQL setup](#set-up-mysql)
+3. Open `http://127.0.0.1:8420/` in a browser on the Jetson. For a headless Jetson, run the SSH command below on the workstation and open that same loopback URL there. The glove pairs with the computer running the browser. Check that its browser and Bluetooth adapter support the serial picker. [Desktop browser pairing](#desktop-browser)
+
+```bash
+ssh -N -L 8420:127.0.0.1:8420 jetson-user@jetson-host
+```
+
+### Upload the Arduino sketch from the Jetson
+
+Connect the Arduino Nano to the Jetson over USB with motor power disabled. Install the AVR core and compile for the correct bootloader using the [firmware upload instructions](#upload-the-glove-firmware). Run `arduino-cli board list` and use the reported port. The example below assumes the standard bootloader and a Nano listed at `/dev/ttyUSB0`.
+
+```bash
+arduino-cli upload --fqbn arduino:avr:nano:cpu=atmega328 --port /dev/ttyUSB0 arduino/smart_glove
+```
+
+If Linux denies access to the port, check which group owns that device and grant your login access through the serial-port group for your Linux image. Sign out and back in before retrying the upload.
 
 ## Upload the glove firmware
 
@@ -133,9 +159,9 @@ Open **Today** or the connection section in **Settings**. Click **Choose a glove
 
 ### Assign the patient and start recording
 
-1. After connecting, enter the patient ID, full name, phone number, area, city and state. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. Changing the patient ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile.
+1. After connecting, enter the patient ID, full name, phone number, area, city and state. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. An ID can use 1–64 ASCII letters, digits, periods, underscores and hyphens. Changing the ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile.
 2. Select **Save and start recording**. MySQL saves the profile in `patient_profiles` and opens the recording in the same transaction. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
-3. Use **Disconnect Glove** in Settings to finish, or disconnect the module. Capture stops when the link ends. Keep the app open while it saves any readings already received. To change patients, reconnect and complete intake for the next ID.
+3. Use **Disconnect Glove** in Settings to finish. Capture also stops when the app detects link loss. Keep the app open while it saves buffered readings and closes the visit. To change patients, reconnect and complete intake for the next ID. [What happens if the app closes unexpectedly](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 For older firmware, the conditions for **Use legacy firmware** are in the [protocol guide](PROTOCOL.md#timing-limitations-and-legacy-use).
 
@@ -147,15 +173,21 @@ The **Session** tab can time an exercise within a patient recording. Starting or
 
 ### Export a patient’s hand readings
 
-In **Patient history**, load the patient ID and select **Export file**. The patient’s CSV includes all readings saved at the time of export, ordered by recording and sample sequence. It contains the patient and recording IDs, UTC timestamps, five finger values, grip in ADC counts, and a calibration flag. Names and contact details stay in MySQL.
+In **Patient history**, load the patient ID and select **Export file**. The app saves `patient-<patient-id>-hand-readings.csv`. It contains all readings committed for that ID when the export starts, ordered by recording and sample sequence. The browser downloads the CSV. On Android, choose where to save it.
 
-The browser downloads the CSV. On Android, choose where to save the file.
+The current file uses this column order. Timestamps use UTC with milliseconds. The recording end time is blank while a recording is open. The `calibrated` column is `1` for readings marked calibrated and `0` otherwise. Names and contact details stay in MySQL.
+
+```csv
+patient_id,recording_id,recording_started_at_utc,recording_ended_at_utc,sample_sequence,captured_at_utc,thumb,index,middle,ring,pinky,grip_adc,calibrated
+```
+
+See [verification status](../README.md#verification-status) for weekly reporting and its format requirements.
 
 ### SQL files
 
 `database/schema.sql` initializes the tables. When a recording with readings finishes, the API writes a restorable snapshot at `database/exports/<recording-id>.sql` containing the patient ID, recording and captured glove rows. Snapshots are stored locally and ignored by Git.
 
-Apply a snapshot to a newly initialized database with the MySQL client and its `SOURCE` command. Patient names and contact details are stored in MySQL. For a full backup including profiles and timed exercise summaries, run `mysqldump` with the project database and `--single-transaction --no-tablespaces --result-file=database/exports/smart_glove.sql`.
+Apply a snapshot to a newly initialized database with the MySQL client and its `SOURCE` command. A full backup includes patient profiles and timed exercise summaries. For that backup, create the destination directory and run `mysqldump` for the project database with `--single-transaction --no-tablespaces --result-file=database/exports/smart_glove.sql`.
 
 ## Development checks
 
@@ -165,7 +197,7 @@ dart analyze --fatal-infos lib test
 flutter test --no-pub
 ```
 
-Run `npm --prefix server test` for the API tests. To include the MySQL integration test, create an isolated `smart_glove_test` schema using the table definitions in `database/schema.sql` and configure its credentials in `server/.env.test`.
+Run `npm --prefix server ci` followed by `npm --prefix server test`. To include the MySQL integration test, apply a copy of `database/schema.sql` with both schema references changed to `smart_glove_test`. Set `MYSQL_DATABASE=smart_glove_test` and configure the test account, password, host and port in `server/.env.test`. The suite skips the MySQL integration test when the test database name or credentials are missing.
 
 For host firmware tests, install Python 3 and a GNU-compatible C++ compiler.
 

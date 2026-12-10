@@ -14,6 +14,7 @@ struct SoftwareSerial {
   }
   void write(uint8_t b) {
     tx += char(b);
+    // Charge roughly one millisecond per byte to the simulated loop clock.
     ++testMillis;
   }
   bool overflow() { return false; }
