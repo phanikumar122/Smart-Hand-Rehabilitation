@@ -1,16 +1,28 @@
 import { readFileSync } from 'node:fs';
 import mysql from 'mysql2/promise';
 
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1']);
+
+export function isLocalDatabase(env = process.env) {
+  return loopbackHosts.has(env.MYSQL_HOST ?? '127.0.0.1');
+}
+
 export function openDatabase(env = process.env) {
-  const host = env.MYSQL_HOST ?? '127.0.0.1';
+  const local = isLocalDatabase(env);
+  const ca = env.MYSQL_TLS_CA ? readFileSync(env.MYSQL_TLS_CA) : undefined;
   return mysql.createPool({
-    host,
+    host: env.MYSQL_HOST ?? '127.0.0.1',
     port: Number(env.MYSQL_PORT ?? 3306),
     user: env.MYSQL_USER,
     password: env.MYSQL_PASSWORD,
     database: env.MYSQL_DATABASE ?? 'smart_glove',
-    ssl: env.MYSQL_TLS_CA ? { ca: readFileSync(env.MYSQL_TLS_CA) } : undefined,
-    allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(host),
+    ssl: !local || ca ? {
+      ca,
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true,
+      verifyIdentity: !local,
+    } : undefined,
+    allowPublicKeyRetrieval: local,
     timezone: 'Z',
     dateStrings: true,
     supportBigNumbers: true,

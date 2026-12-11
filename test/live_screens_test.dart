@@ -129,7 +129,7 @@ void main() {
       final selectedReading = find.byKey(const ValueKey('selected-bend'));
       expect(selectedReading, findsOneWidget);
       expect(tester.widget<Text>(selectedReading).data, '30/90');
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Thumb'));
+      await tester.tap(find.byKey(const ValueKey('live-finger-0')));
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(selectedReading).data, '10/90');
       receive('65,20,30,40,50,600\n');
@@ -149,7 +149,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(NavigationDestination, 'Live'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Thumb'));
+    await tester.tap(find.byKey(const ValueKey('live-finger-0')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(NavigationDestination, 'Progress'));
     await tester.pumpAndSettle();
@@ -167,6 +167,7 @@ void main() {
       await tester.runAsync(() => provider.connectToDevice(device));
       receive('0,0,0,0,0,600\n');
       await tester.pumpWidget(app(const LiveHandScreen()));
+      await tester.runAsync(() => rootBundle.load('assets/hand/right.glb'));
       await tester.pumpAndSettle();
       final canvas = find.byKey(const ValueKey('hand-canvas'));
       expect(canvas, findsOneWidget);
@@ -201,7 +202,7 @@ void main() {
       receive('10,20,30,40,50,600\n');
       await tester.pumpWidget(app(const LiveHandScreen(), reduceMotion: true));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Ring'));
+      await tester.tap(find.byKey(const ValueKey('live-finger-3')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('selected-bend'))).data,
@@ -216,10 +217,57 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('selected-bend'))).data,
         '--',
       );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('live-finger-value-3')))
+            .data,
+        '--',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('live-grip-value'))).data,
+        '--',
+      );
       expect(find.text('No signal'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('live bars use the exact finger and grip scales', (tester) async {
+    await tester.runAsync(() => provider.connectToDevice(device));
+    await tester.pumpWidget(app(const LiveHandScreen()));
+    await tester.pumpAndSettle();
+    Text value(String key) => tester.widget<Text>(find.byKey(ValueKey(key)));
+    LinearProgressIndicator bar(String key) =>
+        tester.widget<LinearProgressIndicator>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(LinearProgressIndicator),
+          ),
+        );
+
+    expect(value('live-finger-value-0').data, '--');
+    expect(value('live-grip-value').data, '--');
+    receive('0,23,45,68,90,512\n');
+    await tester.pump();
+
+    const bends = [0, 23, 45, 68, 90];
+    for (var finger = 0; finger < bends.length; finger++) {
+      expect(value('live-finger-value-$finger').data, '${bends[finger]}');
+      expect(
+        bar('live-finger-bar-$finger').value,
+        closeTo(bends[finger] / 90, 1e-9),
+      );
+    }
+    expect(bar('live-average-bar').value, 45 / 90);
+    expect(value('live-grip-value').data, '512/1023');
+    expect(bar('live-grip-bar').value, closeTo(512 / 1023, 1e-9));
+
+    receive('0,23,45,68,90,1023\n');
+    await tester.pump();
+    expect(value('live-finger-value-0').data, '0');
+    expect(value('live-grip-value').data, '1023/1023');
+    expect(bar('live-grip-bar').value, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'session start requires a recent packet and elapsed survives navigation',
     (tester) async {

@@ -380,8 +380,20 @@ abstract class AppLocalizations {
   /// No description provided for @tapFinger.
   ///
   /// In en, this message translates to:
-  /// **'Tap a finger to inspect'**
+  /// **'Tap a finger or bar to inspect its reading.'**
   String get tapFinger;
+
+  /// No description provided for @fingerReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Finger bend'**
+  String get fingerReadings;
+
+  /// No description provided for @liveBendScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalized bend · 0–90'**
+  String get liveBendScale;
 
   /// No description provided for @all.
   ///
@@ -434,13 +446,13 @@ abstract class AppLocalizations {
   /// No description provided for @handNoSignal.
   ///
   /// In en, this message translates to:
-  /// **'Hand diagram. No signal.'**
+  /// **'Hand model. No signal.'**
   String get handNoSignal;
 
   /// No description provided for @handLiveHint.
   ///
   /// In en, this message translates to:
-  /// **'Live finger movement. Use the finger buttons to inspect a reading.'**
+  /// **'Hand pose driven by live glove readings. Use the bars to inspect a finger.'**
   String get handLiveHint;
 
   /// {finger} selected for inspection. Live finger movement.
@@ -839,6 +851,18 @@ abstract class AppLocalizations {
   /// **'Couldn’t start the recording. Check the database service and try again.'**
   String get patientStartFailed;
 
+  /// No description provided for @patientStartConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach the Smart Glove server. Check that the server is running and this device is connected, then try again.'**
+  String get patientStartConnectionFailed;
+
+  /// No description provided for @patientStartAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'This device doesn’t have access to the Smart Glove server. Connect with the approved Tailscale account and try again.'**
+  String get patientStartAccessDenied;
+
   /// No description provided for @patientRecordingActive.
   ///
   /// In en, this message translates to:
@@ -989,11 +1013,11 @@ abstract class AppLocalizations {
   /// **'Earlier local sessions'**
   String get localSessionHistory;
 
-  /// No description provided for @mysqlPatientData.
+  /// No description provided for @patientRecordingStorage.
   ///
   /// In en, this message translates to:
-  /// **'Patient recordings in MySQL'**
-  String get mysqlPatientData;
+  /// **'Patient recordings in the connected database'**
+  String get patientRecordingStorage;
 
   /// No description provided for @bluetoothEnabled.
   ///

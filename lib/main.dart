@@ -18,13 +18,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemeController.instance.load();
   await AppLocaleController.instance.load();
+  const configuredApiUrl = String.fromEnvironment('SMART_GLOVE_API_URL');
+  final patientApiUrl = configuredApiUrl.isNotEmpty
+      ? Uri.parse(configuredApiUrl)
+      : kIsWeb
+      ? Uri.base
+      : null;
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
           create: (_) => GloveDataProvider(
             connector: kIsWeb ? connectBrowserGlove : connectGlove,
-            patientRecorder: PatientRecorder(MySqlPatientStore()),
+            patientRecorder: patientApiUrl == null
+                ? null
+                : PatientRecorder(MySqlPatientStore(baseUrl: patientApiUrl)),
           ),
         ),
       ],

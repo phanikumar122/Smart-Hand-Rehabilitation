@@ -54,13 +54,13 @@ An unavailable initial `STATUS` leaves the live view and assigned patient captur
 
 ## Patient capture and reanalysis
 
-Each successful Bluetooth connection opens patient intake. MySQL saves the profile and creates the recording in one transaction. Returning patients use the same case-sensitive ID and the saved profile revision. The provider handles firmware replies during intake and starts accepting patient readings after the transaction succeeds. A partial line that began before assignment is dropped.
+With patient recording enabled, each successful Bluetooth connection opens patient intake. The API saves the profile and creates the recording in one database transaction. Returning patients use the same case-sensitive ID and the saved profile revision. The provider handles firmware replies during intake and starts accepting patient readings after the transaction succeeds. A partial line that began before assignment is dropped. [Enable patient recording on Android](SETUP_GUIDE.md#enable-patient-recording-on-android)
 
 Every upload includes the assigned patient ID and recording ID. The app uploads batches of up to 100 validated readings with consecutive sample numbers. The API checks that the recording belongs to that patient and treats an identical retry as already saved. The queue stays in memory and retries while the app is open. It holds up to 10,000 pending readings across recordings. Reaching that limit ends the current Bluetooth connection and leaves the buffered readings queued for retry.
 
-When the app detects link loss or a manual disconnect, it stops capture and releases the patient assignment. The API closes the recording after processing its remaining batches. A closed recording with readings gets a [SQL snapshot](SETUP_GUIDE.md#sql-files). Forcing the app to close can lose readings still in memory and leave the database recording marked open. This happened in the Chrome test. The rows already committed to MySQL remained available.
+When the app detects link loss or a manual disconnect, it stops capture and releases the patient assignment. The API closes the recording after processing its remaining batches. When snapshots are configured, a closed recording with readings gets a [SQL snapshot](SETUP_GUIDE.md#sql-files). Forcing the app to close can lose readings still in memory and leave the database recording marked open. This happened in the Chrome test. The rows already committed to the database remained available.
 
-The MySQL schema keeps each part of the visit under the same recording and patient relationships. [Database schema](../database/schema.sql)
+MySQL and TiDB use the same schema for visits, recordings and patient relationships. [Database schema](../database/schema.sql)
 
 | Table | What it stores |
 |---|---|
@@ -69,7 +69,7 @@ The MySQL schema keeps each part of the visit under the same recording and patie
 | `glove_readings` | Capture time, five normalized finger values, filtered grip ADC and the calibration flag for each sample |
 | `exercise_sessions` | Summaries of timed exercises during the visit |
 
-Reanalysis uses SQL to recompute grip statistics and elapsed sample time from the saved frames. Finger and movement averages use frames marked calibrated by the app. The comparison uses the prior completed recording with readings for the same ID and skips visits still marked open.
+Reanalysis uses SQL to recompute grip statistics and elapsed sample time from the saved frames. Finger and movement averages use frames marked calibrated by the app. The comparison uses the prior completed recording with readings for the same ID and skips visits still marked open. Visits are ordered by start time, with the recording number breaking ties. This keeps the order consistent across TiDB nodes.
 
 ## Live data and timed exercises
 
@@ -80,7 +80,7 @@ Reanalysis uses SQL to recompute grip statistics and elapsed sample time from th
 
 The live hand animates each finger toward its own latest value. Grip changes leave the drawing still, and selecting a finger changes which reading is displayed in the detail panel. When reduced motion is enabled, the drawing updates directly to the new pose. When the signal expires, it returns to the no-signal display.
 
-New timed exercise summaries are stored in MySQL under the original recording, including when a disconnect ends an exercise. A summary contains the ID, start time, duration in whole seconds, maximum grip, average movement and reading count. **Earlier local sessions** uses `StorageService` to display prior summaries already in SharedPreferences. Those summaries have no patient ID and stay separate from patient history.
+By default, Android skips patient intake and `StorageService` saves timed exercise summaries in SharedPreferences on the phone. **Progress → Sessions** shows this history. With patient recording enabled, new exercise summaries are stored in the API's database under the visit and **Settings → Earlier local sessions** shows summaries from local storage. Each summary contains the exercise ID, start time, duration in whole seconds, maximum grip, average movement and reading count.
 
 ## Automated coverage
 

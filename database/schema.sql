@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS patient_recordings (
   ended_at DATETIME(3) NULL,
   next_sequence INT UNSIGNED NOT NULL DEFAULT 1,
   FOREIGN KEY (patient_id) REFERENCES patients(patient_id),
-  INDEX (patient_id, recording_number)
+  INDEX (patient_id, started_at, recording_number)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS recording_intakes (

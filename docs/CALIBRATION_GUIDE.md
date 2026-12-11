@@ -5,7 +5,7 @@ Begin calibration after the motor drivers and power supplies pass the [electrica
 ## First use
 
 1. Fit the glove and route wires with strain relief. Verify each channel responds to its intended finger and unloaded grip is stable.
-2. Connect the glove from Android or the web and complete patient intake. Use a test patient ID for bench work. Open **Settings → Glove calibration** and confirm that the firmware reports `3.0`. Stop any active timed exercise before starting a capture. Patient capture continues during calibration, and reanalysis uses only calibrated samples for movement averages.
+2. Connect the glove from Android or the web. If the app opens patient intake, complete it and use a test patient ID for bench work. Open **Settings → Glove calibration** and confirm that the firmware reports `3.0`. Stop any active timed exercise before starting a capture. When patient recording is enabled, it continues during calibration and uses only calibrated samples for movement reanalysis.
 3. Hold a comfortable open hand with no pressure on the FSR. Tap **Capture open hand** and hold still until completion, approximately 1.3 seconds.
 4. Bend each finger through a comfortable intended exercise range. Do not force a fully closed hand. Tap **Capture bent hand** and hold still until completion.
 5. Tap **Save calibration**. Wait for the app to confirm the save and show valid firmware status in `IDLE`. A fresh sensor sample allows the next timed exercise to begin.

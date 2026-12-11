@@ -153,7 +153,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get movement => 'Movement';
 
   @override
-  String get tapFinger => 'Tap a finger to inspect';
+  String get tapFinger => 'Tap a finger or bar to inspect its reading.';
+
+  @override
+  String get fingerReadings => 'Finger bend';
+
+  @override
+  String get liveBendScale => 'Normalized bend · 0–90';
 
   @override
   String get all => 'All';
@@ -182,11 +188,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gripHint => 'Grip sensor reading, 0–1023';
 
   @override
-  String get handNoSignal => 'Hand diagram. No signal.';
+  String get handNoSignal => 'Hand model. No signal.';
 
   @override
   String get handLiveHint =>
-      'Live finger movement. Use the finger buttons to inspect a reading.';
+      'Hand pose driven by live glove readings. Use the bars to inspect a finger.';
 
   @override
   String handInspected(String finger) {
@@ -405,6 +411,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t start the recording. Check the database service and try again.';
 
   @override
+  String get patientStartConnectionFailed =>
+      'Couldn’t reach the Smart Glove server. Check that the server is running and this device is connected, then try again.';
+
+  @override
+  String get patientStartAccessDenied =>
+      'This device doesn’t have access to the Smart Glove server. Connect with the approved Tailscale account and try again.';
+
+  @override
   String patientRecordingActive(String patientId) {
     return 'Recording for patient $patientId';
   }
@@ -486,7 +500,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localSessionHistory => 'Earlier local sessions';
 
   @override
-  String get mysqlPatientData => 'Patient recordings in MySQL';
+  String get patientRecordingStorage =>
+      'Patient recordings in the connected database';
 
   @override
   String get bluetoothEnabled => 'Bluetooth enabled';

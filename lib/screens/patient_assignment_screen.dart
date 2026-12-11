@@ -220,6 +220,10 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
         ? switch (failure) {
             PatientStartFailure.profileConflict =>
               strings.patientProfileConflict,
+            PatientStartFailure.connection =>
+              strings.patientStartConnectionFailed,
+            PatientStartFailure.accessDenied =>
+              strings.patientStartAccessDenied,
             PatientStartFailure.database => strings.patientStartFailed,
             null => null,
           }

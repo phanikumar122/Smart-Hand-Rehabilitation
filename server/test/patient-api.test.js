@@ -31,11 +31,51 @@ test('rejects foreign origins and invalid IDs before querying MySQL', async cont
   assert.equal((await api('POST', 'patient-export', { patientId: 'PAT 001' })).status, 400);
 });
 
+test('requires an approved Tailscale identity for the private website and API', async context => {
+  const origin = 'https://glove.clinic.test.ts.net';
+  const operators = 'operator@example.test';
+  assert.throws(() => createApp(null, { tailnetOrigin: origin }), /set TAILSCALE_ORIGIN/i);
+  assert.throws(() => createApp(null, { tailnetOperators: operators }), /set TAILSCALE_ORIGIN/i);
+  assert.throws(() => createApp(null, {
+    tailnetOrigin: 'http://glove.clinic.test.ts.net', tailnetOperators: operators,
+  }), /HTTPS/);
+  const api = await startApp(null, context, {
+    tailnetOrigin: origin, tailnetOperators: operators, devOrigin: 'http://localhost:8421',
+  });
+  const allowed = { 'Tailscale-User-Login': 'Operator@Example.Test' };
+  const path = 'recordings/' + randomUUID();
+  assert.equal((await api('GET', '../')).status, 403);
+  assert.equal((await api('GET', 'health')).status, 403);
+  assert.equal((await api('PUT', path, {}, {
+    ...allowed, Origin: 'http://localhost:8421',
+  })).status, 403);
+  assert.equal((await api('PUT', path, {}, {
+    'Tailscale-User-Login': 'another@example.test', Origin: origin,
+  })).status, 403);
+
+  // A malformed request reaches validation only after access is allowed.
+  const browser = await api('PUT', path, {}, { ...allowed, Origin: origin });
+  assert.equal(browser.status, 400);
+  assert.equal(browser.headers.get('access-control-allow-origin'), origin);
+  assert.equal((await api('PUT', path, {}, allowed)).status, 400);
+});
+
+test('requires verified TLS for a remote database', async context => {
+  const pool = openDatabase({ MYSQL_HOST: 'tidb.example.test', MYSQL_PORT: '4000' });
+  context.after(() => pool.end());
+  const config = pool.pool.config.connectionConfig;
+  assert.equal(config.port, 4000);
+  assert.equal(config.ssl.minVersion, 'TLSv1.2');
+  assert.equal(config.ssl.rejectUnauthorized, true);
+  assert.equal(config.ssl.verifyIdentity, true);
+  assert.equal(config.allowPublicKeyRetrieval, false);
+});
+
 const runMySqlTests = process.env.MYSQL_DATABASE === 'smart_glove_test' &&
   Boolean(process.env.MYSQL_USER && process.env.MYSQL_PASSWORD);
 
-test('MySQL isolates patient history, recalculates results and exports only the chosen patient', {
-  skip: runMySqlTests ? false : 'Set MySQL test credentials for the smart_glove_test schema',
+test('the database isolates patient history, recalculates results and exports only the chosen patient', {
+  skip: runMySqlTests ? false : 'Set test credentials for the smart_glove_test schema',
 }, async context => {
   const pool = openDatabase();
   context.after(() => pool.end());
@@ -175,4 +215,14 @@ test('MySQL isolates patient history, recalculates results and exports only the 
   assert.deepEqual(await lookup(patientId), { ...updated, revision: 2 });
   const rechecked = await (await check(200, 'POST', 'patient-history', { patientId })).json();
   assert.deepEqual(rechecked, list);
+
+  // TiDB can allocate a higher recording number for an earlier visit.
+  const earlierStart = new Date(Date.parse(firstAnalysis.current.startedAt) - 1000)
+    .toISOString().slice(0, -1).replace('T', ' ');
+  await pool.execute('UPDATE patient_recordings SET started_at = ? WHERE recording_id = ?',
+    [earlierStart, repeat.split('/')[1]]);
+  const reordered = await (await check(200, 'POST', 'patient-history', { patientId })).json();
+  assert.deepEqual(reordered.recordings.map(row => row.id), [first.split('/')[1], repeat.split('/')[1]]);
+  const compared = await (await check(200, 'POST', first + '/analysis', { patientId })).json();
+  assert.equal(compared.previous.id, repeat.split('/')[1]);
 });

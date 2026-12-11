@@ -33,10 +33,13 @@ Use the physical client under test and a logic analyzer or oscilloscope on D2/D3
 | Full load | Sampling/transmission jitter and command retries remain within accepted limits with five motors/OLED active |
 | Freshness and live hand | Pause sensor frames while status replies continue. The hand should return to its no-signal pose, stale values should disappear and starting a timed exercise should be unavailable. |
 | Timed exercise interruption | Interrupt telemetry or invalidate calibration during an exercise. Check that its saved duration ends at the last accepted reading. Start a new exercise after recovery. |
-| Reconnect | Reconnect, confirm fresh firmware status and complete intake before collecting the next visit. Check the motor outputs for any unexpected replay of the previous connection’s ON commands. |
+| Reconnect | Reconnect and confirm fresh firmware status. In patient mode, complete intake for the next visit. Check the motor outputs for any unexpected replay of the previous connection’s ON commands. |
+| Local sessions on Android | With the default APK, connect with the API stopped, open **Live**, then save a timed exercise. Check that the summary appears under **Progress → Sessions**. |
 | Patient intake | Confirm the intake form appears after Bluetooth connects. Verify no readings for the new connection before the profile is saved. For a repeat visit, load the saved details and confirm that the new recording appears under the same ID. Use a second ID to check that profiles and recordings stay separate. |
 | Queued database writes | Interrupt the MySQL API during a capture. Keep the app open, reconnect the API, and verify the queued sequences are saved once under the original patient. After disconnect, inspect the local SQL snapshot. |
 | Patient reanalysis and export | Use two synthetic patient IDs. For a second visit under the first ID, verify the comparison points to its previous completed visit. Export each ID, check the CSV against the documented columns and verify the selected patient and sample order. |
+
+Run the patient intake, queued writes and export checks on web or an [Android build with patient recording enabled](SETUP_GUIDE.md#enable-patient-recording-on-android).
 
 Start with engineering targets and record the measured distributions. Initial targets are a 20 ms sample interval with no skipped periods at steady load, telemetry near 10 Hz outside control bursts, and a 95th-percentile ACK latency under 250 ms across 1,000 paced commands with no unexplained timeouts. Log the maximum sample gap, lost or skipped frames, retries, median and worst-case latency, resets and temperature. If measured timing misses the chosen limits, review the UART and controller design before qualification.
 

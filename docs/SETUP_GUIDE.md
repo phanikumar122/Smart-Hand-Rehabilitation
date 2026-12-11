@@ -1,13 +1,13 @@
 # Smart Glove App setup guide
 
-Use this guide to set up the local MySQL API, run the Android or web app, upload the Arduino firmware and record a visit.
+Use this guide to run the Android or web app, upload the Arduino firmware and set up MySQL patient recording.
 
 ## Install the development tools
 
 - Install Git and Flutter 3.50.1 with Dart 3.14.0, the versions used by the Validation workflow. Add `flutter/bin` to your `PATH`.
 - For Android, install Android Studio, Android SDK Platform Tools and JDK 17. Add the Android platform-tools directory to your `PATH`. Use a physical phone running Android API 24 or newer.
 - For the web connection, use desktop Chrome 117 or later, or desktop Edge with Web Serial support.
-- For patient recording, install Node.js 22.9 or later on the API host. Use MySQL 8.0.16 or later for the database.
+- For the web app and optional Android patient recording, install Node.js 22.9 or later on the API host. Use MySQL 8.0.16 or later for local storage. [TiDB Cloud setup](TIDB_CLOUD_GUIDE.md)
 - For the firmware, install Arduino IDE or Arduino CLI. Use a Classic Nano with an ATmega328P and exposed A6/A7 inputs.
 
 Check Flutter and, for Android builds, accept the SDK licenses.
@@ -28,6 +28,10 @@ flutter pub get --enforce-lockfile
 Run the commands below from the repository root.
 
 ## Set up MySQL
+
+Use this section for the web app or when enabling patient recording on Android. For Bluetooth testing with the default Android build, continue to the [Android steps](#run-on-android).
+
+For a shared online database and private HTTPS access from both clients, follow the [TiDB Cloud guide](TIDB_CLOUD_GUIDE.md).
 
 Start MySQL and open the MySQL client as an administrator from the repository root. Apply the schema and create the API user. Replace the example password with your own.
 
@@ -57,14 +61,15 @@ mysqld --no-defaults "--datadir=$gloveDataDir" --port=3307 --bind-address=127.0.
 
 ## Run on Android
 
+The default Android app uses Bluetooth and local storage. After connecting the glove, open **Live** for sensor readings or **Session** for a timed exercise. Find saved summaries under **Progress → Sessions**.
+
 1. On the phone, open **Settings → About phone** and tap **Build number** seven times.
 2. In **Developer options**, turn on **USB debugging**.
 3. Connect a USB data cable. Select **File transfer** if prompted, then unlock the phone and accept the debugging request.
-4. With the API running, list targets, forward the API port over USB, and start the app. Replace `ABC123` with the phone’s device ID. Keep USB connected while recording.
+4. List devices and start the app. Replace `ABC123` with the phone’s device ID.
 
 ```bash
 flutter devices
-adb -s ABC123 reverse tcp:8420 tcp:8420
 flutter run -d ABC123
 ```
 
@@ -79,7 +84,16 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 To install manually, copy `build/app/outputs/flutter-apk/app-debug.apk` to the phone’s Downloads folder, open it in Files, allow installation from that source if prompted, then open **Smart Glove App**.
 
-The installed APK still uses the API on port 8420. Set up the same `adb reverse` mapping before recording on the phone.
+### Enable patient recording on Android
+
+Start MySQL and the API on your workstation. Forward the API port over USB and compile the app with `SMART_GLOVE_API_URL` set. Keep USB connected during patient recording when using this setup. [MySQL setup](#set-up-mysql)
+
+```bash
+adb -s ABC123 reverse tcp:8420 tcp:8420
+flutter run -d ABC123 --dart-define=SMART_GLOVE_API_URL=http://127.0.0.1:8420
+```
+
+To build a patient-recording APK, pass the same `--dart-define` to `flutter build apk --debug`.
 
 ## Run in a browser
 
@@ -159,8 +173,10 @@ Open **Today** or the connection section in **Settings**. Click **Choose a glove
 
 ### Assign the patient and start recording
 
+This workflow applies to the web app and [Android builds with patient recording enabled](#enable-patient-recording-on-android).
+
 1. After connecting, enter the patient ID, full name, phone number, area, city and state. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. An ID can use 1–64 ASCII letters, digits, periods, underscores and hyphens. Changing the ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile.
-2. Select **Save and start recording**. MySQL saves the profile in `patient_profiles` and opens the recording in the same transaction. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
+2. Select **Save and start recording**. The database saves the profile in `patient_profiles` and opens the recording in the same transaction. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
 3. Use **Disconnect Glove** in Settings to finish. Capture also stops when the app detects link loss. Keep the app open while it saves buffered readings and closes the visit. To change patients, reconnect and complete intake for the next ID. [What happens if the app closes unexpectedly](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 For older firmware, the conditions for **Use legacy firmware** are in the [protocol guide](PROTOCOL.md#timing-limitations-and-legacy-use).
@@ -185,7 +201,7 @@ See [verification status](../README.md#verification-status) for weekly reporting
 
 ### SQL files
 
-`database/schema.sql` initializes the tables. When a recording with readings finishes, the API writes a restorable snapshot at `database/exports/<recording-id>.sql` containing the patient ID, recording and captured glove rows. Snapshots are stored locally and ignored by Git.
+`database/schema.sql` initializes the tables. With local MySQL, the API writes a restorable snapshot at `database/exports/<recording-id>.sql` when a recording with readings finishes. It contains the patient ID, recording and captured glove rows. These files are ignored by Git. [TiDB Cloud snapshots and backups](TIDB_CLOUD_GUIDE.md#backups-and-exports)
 
 Apply a snapshot to a newly initialized database with the MySQL client and its `SOURCE` command. A full backup includes patient profiles and timed exercise summaries. For that backup, create the destination directory and run `mysqldump` for the project database with `--single-transaction --no-tablespaces --result-file=database/exports/smart_glove.sql`.
 

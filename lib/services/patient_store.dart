@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/patient_profile.dart';
@@ -25,13 +26,7 @@ abstract interface class PatientStore {
 }
 
 class MySqlPatientStore implements PatientStore {
-  MySqlPatientStore({Uri? baseUrl}) : _baseUrl = baseUrl ?? _defaultBaseUrl();
-
-  static Uri _defaultBaseUrl() {
-    const configured = String.fromEnvironment('SMART_GLOVE_API_URL');
-    if (configured.isNotEmpty) return Uri.parse(configured);
-    return kIsWeb ? Uri.base : Uri.parse('http://127.0.0.1:8420');
-  }
+  MySqlPatientStore({required this._baseUrl});
 
   final Uri _baseUrl;
 
@@ -43,14 +38,15 @@ class MySqlPatientStore implements PatientStore {
   Future<String> _send(
     String method,
     String path,
-    Map<String, Object> body,
-  ) async {
+    Map<String, Object> body, {
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
     final client = http.Client();
     try {
       final response = await client
           .send(_request(method, path, body))
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 6));
+          .timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         String? code;
         if (response.statusCode == 409) {
@@ -64,6 +60,10 @@ class MySqlPatientStore implements PatientStore {
         throw PatientStoreException(response.statusCode, code: code);
       }
       return utf8.decode(response.bodyBytes);
+    } on TimeoutException {
+      throw const PatientStoreConnectionException();
+    } on http.ClientException {
+      throw const PatientStoreConnectionException();
     } finally {
       client.close();
     }
@@ -87,10 +87,19 @@ class MySqlPatientStore implements PatientStore {
     if (profile.patientId != recording.patientId) {
       throw ArgumentError('The patient profile must match the recording.');
     }
-    await _send('PUT', 'recordings/${recording.id}', {
+    final path = 'recordings/${recording.id}';
+    final body = {
       'patientId': recording.patientId,
       'profile': profile.toJson(),
-    });
+    };
+    const timeout = Duration(seconds: 15);
+    try {
+      await _send('PUT', path, body, timeout: timeout);
+    } on PatientStoreConnectionException {
+      // The server may have saved the intake before its reply was lost.
+      // Keep the original recording ID and patient details when retrying.
+      await _send('PUT', path, body, timeout: timeout);
+    }
   }
 
   @override
@@ -171,6 +180,13 @@ class MySqlPatientStore implements PatientStore {
     });
     return PatientAnalysis.fromJson(jsonDecode(source) as Map<String, dynamic>);
   }
+}
+
+class PatientStoreConnectionException implements Exception {
+  const PatientStoreConnectionException();
+
+  @override
+  String toString() => 'Could not reach the Smart Glove server.';
 }
 
 class PatientStoreException implements Exception {

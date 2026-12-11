@@ -214,7 +214,7 @@ async function patientHistory(pool, patientId) {
   const [rows] = await pool.execute(
     `SELECT recording_id, started_at, ended_at, next_sequence
      FROM patient_recordings WHERE patient_id = ? AND next_sequence > 1
-     ORDER BY recording_number DESC`,
+     ORDER BY started_at DESC, recording_number DESC`,
     [patientId],
   );
   return rows.map(recordingSummary);
@@ -269,9 +269,10 @@ async function reanalyze(pool, patientId, recordingId) {
     const [earlier] = await connection.execute(
       `SELECT recording_id, started_at, ended_at, next_sequence
        FROM patient_recordings
-       WHERE patient_id = ? AND recording_number < ? AND next_sequence > 1 AND ended_at IS NOT NULL
-       ORDER BY recording_number DESC LIMIT 1`,
-      [patientId, row.recording_number],
+       WHERE patient_id = ? AND next_sequence > 1 AND ended_at IS NOT NULL
+         AND (started_at < ? OR (started_at = ? AND recording_number < ?))
+       ORDER BY started_at DESC, recording_number DESC LIMIT 1`,
+      [patientId, row.started_at, row.started_at, row.recording_number],
     );
     const current = await analyze(connection, row);
     const previous = earlier.length === 0 ? null : await analyze(connection, earlier[0]);
@@ -291,19 +292,42 @@ async function reanalyze(pool, patientId, recordingId) {
   });
 }
 
-export function createApp(pool, { port, webDirectory, devOrigin, exportDirectory } = {}) {
+export function createApp(pool, {
+  port, webDirectory, devOrigin, exportDirectory, tailnetOrigin = '', tailnetOperators = '',
+} = {}) {
+  const operators = new Set(tailnetOperators
+    .split(',')
+    .map(value => value.trim().toLowerCase())
+    .filter(Boolean));
+  const configuredOrigin = tailnetOrigin.trim();
+  const site = configuredOrigin ? URL.parse(configuredOrigin) : null;
+  if (configuredOrigin && (site?.protocol !== 'https:' || !site.hostname.endsWith('.ts.net') ||
+      site.port || site.username || site.password || site.pathname !== '/' || site.search || site.hash)) {
+    throw new Error('TAILSCALE_ORIGIN must be the HTTPS .ts.net origin from Tailscale Serve.');
+  }
+  if (Boolean(site) !== (operators.size > 0)) {
+    throw new Error('Set TAILSCALE_ORIGIN and TAILSCALE_OPERATORS together.');
+  }
   const app = express();
   const exportRecording = exportDirectory ? recordingExporter(pool, exportDirectory) : null;
   app.disable('x-powered-by');
   const hosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
-  const ownOrigins = new Set([...hosts].map(host => 'http://' + host + ':' + port));
+  const allowedOrigins = site ? new Set([site.origin]) :
+    new Set([...hosts].map(host => 'http://' + host + ':' + port));
+  if (!site && devOrigin) allowedOrigins.add(devOrigin);
+  if (site) hosts.add(site.hostname);
   app.use((req, res, next) => {
     if (!hosts.has(req.hostname)) return res.status(403).end();
+    // The server binds to loopback. Tailscale Serve replaces this identity header.
+    if (site && !operators.has(req.get('Tailscale-User-Login')?.toLowerCase())) {
+      return res.set('Cache-Control', 'no-store').status(403).type('text/plain')
+        .send('Smart Glove access requires an approved Tailscale account.');
+    }
     next();
   });
   app.use('/api', (req, res, next) => {
     const origin = req.get('origin');
-    if (origin && !ownOrigins.has(origin) && origin !== devOrigin) {
+    if (origin && !allowedOrigins.has(origin)) {
       return res.status(403).json({ error: 'origin_not_allowed' });
     }
     if (origin) {

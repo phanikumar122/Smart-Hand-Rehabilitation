@@ -209,7 +209,7 @@ class SettingsScreen extends StatelessWidget {
             SectionHeader(
               title: context.strings.dataPrivacy,
               caption: patientStorage
-                  ? context.strings.mysqlPatientData
+                  ? context.strings.patientRecordingStorage
                   : kIsWeb
                   ? context.strings.webStoredInBrowser
                   : context.strings.storedOnDevice,

@@ -20,7 +20,7 @@ class CommandSuperseded implements Exception {
   const CommandSuperseded();
 }
 
-enum PatientStartFailure { database, profileConflict }
+enum PatientStartFailure { database, profileConflict, connection, accessDenied }
 
 class GloveDataProvider extends ChangeNotifier {
   GloveDataProvider({
@@ -225,10 +225,14 @@ class GloveDataProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       if (generation == _generation) {
-        _patientStartFailure =
-            error is PatientStoreException && error.code == 'profile_conflict'
-            ? PatientStartFailure.profileConflict
-            : PatientStartFailure.database;
+        _patientStartFailure = switch (error) {
+          PatientStoreException(code: 'profile_conflict') =>
+            PatientStartFailure.profileConflict,
+          PatientStoreConnectionException() => PatientStartFailure.connection,
+          PatientStoreException(statusCode: 403) =>
+            PatientStartFailure.accessDenied,
+          _ => PatientStartFailure.database,
+        };
       }
       return false;
     } finally {

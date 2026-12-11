@@ -153,7 +153,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get movement => 'गति';
 
   @override
-  String get tapFinger => 'माप देखने के लिए उँगली छुएँ';
+  String get tapFinger => 'माप देखने के लिए उँगली या उसके बार को छुएँ।';
+
+  @override
+  String get fingerReadings => 'उँगलियों का झुकाव';
+
+  @override
+  String get liveBendScale => 'मानकीकृत झुकाव · 0–90';
 
   @override
   String get all => 'सभी';
@@ -182,11 +188,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get gripHint => 'पकड़ का माप: 0–1023';
 
   @override
-  String get handNoSignal => 'हाथ का चित्र। संकेत नहीं है।';
+  String get handNoSignal => 'हाथ का मॉडल। संकेत नहीं है।';
 
   @override
   String get handLiveHint =>
-      'उँगलियों की गति प्रत्यक्ष दिखाई देती है। माप देखने के लिए उँगली चुनें।';
+      'हाथ की मुद्रा दस्ताने के लाइव माप पर आधारित है। किसी उँगली का माप देखने के लिए उसका बार चुनें।';
 
   @override
   String handInspected(String finger) {
@@ -406,6 +412,14 @@ class AppLocalizationsHi extends AppLocalizations {
       'रिकॉर्डिंग शुरू नहीं हुई। डेटाबेस सेवा जाँचें और फिर कोशिश करें।';
 
   @override
+  String get patientStartConnectionFailed =>
+      'Smart Glove सर्वर से कनेक्ट नहीं हो सका। जाँचें कि सर्वर चल रहा है और यह डिवाइस उससे जुड़ा है, फिर कोशिश करें।';
+
+  @override
+  String get patientStartAccessDenied =>
+      'इस डिवाइस को Smart Glove सर्वर का ऐक्सेस नहीं मिला। स्वीकृत Tailscale खाते से कनेक्ट करें और फिर कोशिश करें।';
+
+  @override
   String patientRecordingActive(String patientId) {
     return 'मरीज़ $patientId की रिकॉर्डिंग';
   }
@@ -487,7 +501,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get localSessionHistory => 'पुराने स्थानीय सत्र';
 
   @override
-  String get mysqlPatientData => 'MySQL में मरीज़ की रिकॉर्डिंग';
+  String get patientRecordingStorage => 'जुड़े डेटाबेस में मरीज़ की रिकॉर्डिंग';
 
   @override
   String get bluetoothEnabled => 'बेतार संपर्क चालू';

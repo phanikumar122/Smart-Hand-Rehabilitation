@@ -154,7 +154,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get movement => 'కదలిక';
 
   @override
-  String get tapFinger => 'కొలత కోసం వేలిని తాకండి';
+  String get tapFinger => 'కొలత చూడటానికి వేలిని లేదా దాని బార్‌ను తాకండి.';
+
+  @override
+  String get fingerReadings => 'వేళ్ల వంగుదల';
+
+  @override
+  String get liveBendScale => 'ప్రామాణిక వంగుదల · 0–90';
 
   @override
   String get all => 'అన్నీ';
@@ -183,11 +189,11 @@ class AppLocalizationsTe extends AppLocalizations {
   String get gripHint => 'పట్టు కొలత: 0–1023';
 
   @override
-  String get handNoSignal => 'చేతి రూపం. సంకేతం లేదు.';
+  String get handNoSignal => 'చేతి నమూనా. సంకేతం లేదు.';
 
   @override
   String get handLiveHint =>
-      'వేళ్ల కదలిక ప్రత్యక్షంగా కనిపిస్తుంది. కొలత చూడటానికి వేలిని ఎంచుకోండి.';
+      'తొడుగు తాజా కొలతలకు అనుగుణంగా చేతి భంగిమ మారుతుంది. వేలు కొలత కోసం దాని బార్‌ను ఎంచుకోండి.';
 
   @override
   String handInspected(String finger) {
@@ -407,6 +413,14 @@ class AppLocalizationsTe extends AppLocalizations {
       'రికార్డింగ్ ప్రారంభించలేకపోయాం. డేటాబేస్ సేవను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
 
   @override
+  String get patientStartConnectionFailed =>
+      'Smart Glove సర్వర్‌కు కనెక్ట్ కాలేకపోయాం. సర్వర్ నడుస్తోందో, ఈ పరికరం దానికి కనెక్ట్ అయిందో తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get patientStartAccessDenied =>
+      'ఈ పరికరానికి Smart Glove సర్వర్‌ను యాక్సెస్ చేసే అనుమతి లేదు. అనుమతి ఉన్న Tailscale ఖాతాతో కనెక్ట్ అయి మళ్లీ ప్రయత్నించండి.';
+
+  @override
   String patientRecordingActive(String patientId) {
     return 'రోగి $patientId కోసం రికార్డింగ్';
   }
@@ -491,7 +505,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get localSessionHistory => 'మునుపటి స్థానిక సెషన్లు';
 
   @override
-  String get mysqlPatientData => 'MySQLలో రోగి రికార్డింగులు';
+  String get patientRecordingStorage =>
+      'కనెక్ట్ చేసిన డేటాబేస్‌లో రోగి రికార్డింగ్‌లు';
 
   @override
   String get bluetoothEnabled => 'తీగలేని అనుసంధానం సిద్ధం';
