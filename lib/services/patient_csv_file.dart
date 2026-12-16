@@ -3,8 +3,17 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-Future<Uri?> savePatientCsv(String fileName, Stream<Uint8List> contents) async {
-  const mimeType = 'text/csv';
+Future<Uri?> savePatientCsv(String fileName, Stream<Uint8List> contents) =>
+    savePatientFile(fileName, contents, mimeType: 'text/csv');
+
+Future<Uri?> savePatientSvg(String fileName, Stream<Uint8List> contents) =>
+    savePatientFile(fileName, contents, mimeType: 'image/svg+xml');
+
+Future<Uri?> savePatientFile(
+  String fileName,
+  Stream<Uint8List> contents, {
+  required String mimeType,
+}) async {
   if (FilePicker.supportsSaveFileFromStream) {
     return FilePicker.saveFileFromStream(
       fileName: fileName,

@@ -824,4 +824,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leftHand => 'Left hand';
+
+  @override
+  String get exportHandAnimation => 'Export hand animation';
+
+  @override
+  String get exportingHandAnimation => 'Exporting animation…';
+
+  @override
+  String get handAnimationExportHint =>
+      'Animated SVG for this recording. Plays at recorded speed with vector shading.';
+
+  @override
+  String get animationExportReady =>
+      'Hand animation SVG saved. Open it in a browser to play.';
+
+  @override
+  String get animationExportFailed =>
+      'Couldn’t export the hand animation. Check the connection and try again.';
 }

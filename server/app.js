@@ -4,6 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import express from 'express';
 import { isMailAddressValid, parseProfile, readProfile, saveProfile } from './patient_profile.js';
 import { recordingExporter, recordingReadingPages } from './recording_export.js';
+import { recordingSvg } from './hand_animation.js';
 
 class RequestError extends Error {
   constructor(status, code) {
@@ -407,6 +408,26 @@ export function createApp(pool, {
   });
   app.post('/api/recordings/:recordingId/analysis', async (req, res) => {
     res.json(await reanalyze(pool, patientIdFrom(req.body), recordingIdFrom(req.params)));
+  });
+  app.post('/api/recordings/:recordingId/animation.svg', async (req, res) => {
+    const patientId = patientIdFrom(req.body);
+    const recordingId = recordingIdFrom(req.params);
+    const recording = await ownedRecording(pool, patientId, recordingId);
+    if (recording.next_sequence <= 1) throw new RequestError(404, 'no_patient_readings');
+    const source = recordingSvg(pool, patientId, recording);
+    // Read and validate the timeline before committing a successful download.
+    const first = await source.next();
+    res.attachment('patient-' + patientId + '-recording-' + recordingId + '-hand-animation.svg');
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('X-Content-Type-Options', 'nosniff');
+    await pipeline(Readable.from((async function* () {
+      try {
+        yield first.value;
+        yield* source;
+      } finally {
+        await source.return();
+      }
+    })()), res);
   });
   app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
   if (webDirectory) app.use(express.static(webDirectory));

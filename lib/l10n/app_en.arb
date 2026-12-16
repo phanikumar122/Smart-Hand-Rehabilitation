@@ -349,5 +349,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "exportHandAnimation": "Export hand animation",
+  "exportingHandAnimation": "Exporting animation…",
+  "handAnimationExportHint": "Animated SVG for this recording. Plays at recorded speed with vector shading.",
+  "animationExportReady": "Hand animation SVG saved. Open it in a browser to play.",
+  "animationExportFailed": "Couldn’t export the hand animation. Check the connection and try again."
 }

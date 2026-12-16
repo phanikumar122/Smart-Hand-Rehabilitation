@@ -177,7 +177,7 @@ This workflow applies to the web app and [Android builds with patient recording 
 
 1. Before connecting, enter the patient ID, full name, phone number, mail address, area, city and state. The mail address can belong to the patient or doctor and receives reports when **Send to mail** is selected. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. An ID can use 1–64 ASCII letters, digits, periods, underscores and hyphens. Changing the ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile. Older profiles require a mail address to continue.
 2. Select **Continue to glove** and connect. The database saves the profile in `patient_profiles` and opens the recording in the same transaction. If saving fails, the intake screen keeps the entered details for correction or retry. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
-3. Use **Disconnect Glove** in Settings to finish. Capture also stops when the app detects link loss. Keep the app open while it saves buffered readings and closes the visit. To change patients, reconnect and complete intake for the next ID. [What happens if the app closes unexpectedly](DATA_FLOW.md#patient-capture-and-reanalysis)
+3. Use **Disconnect Glove** on the main dashboard or in Settings to finish. Capture also stops when the app detects link loss. Keep the app open while it saves buffered readings and closes the visit. To change patients, reconnect and complete intake for the next ID. [What happens if the app closes unexpectedly](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 For older firmware, the conditions for **Use legacy firmware** are in the [protocol guide](PROTOCOL.md#timing-limitations-and-legacy-use).
 
@@ -204,6 +204,19 @@ patient_id,recording_id,recording_started_at_utc,recording_ended_at_utc,sample_s
 ```
 
 See [verification status](../README.md#verification-status) for weekly reporting and its format requirements.
+
+### Export a recording’s hand animation
+
+1. Open **Progress → Patient history** on the website, or **Patient history** on the Android connection screen. Android requires the [API-enabled build](#enable-patient-recording-on-android).
+2. Enter the exact patient ID and select **Load recordings**. Find the recording by its date and time.
+3. Select **Export hand animation** on that recording. The website downloads the SVG. On Android, choose a destination and confirm **Save**; cancelling leaves the recording unchanged.
+4. Open `patient-<patient-id>-recording-<recording-id>-hand-animation.svg` directly in Chrome, Edge, Firefox or Safari to play the repeating animation. Static image viewers may show only the first pose.
+
+The file replays each finger from saved readings at the recorded speed, with a left-hand view and vector shading. It contains no scripts, external assets or video frames. It can scale to 4K or larger without pixelation; the shading approximates the live 3D hand’s appearance. Longer recordings and changing poses increase the file size. A single reading exports a still pose. Gaps longer than 1.5 seconds hold the last pose until the next sample.
+
+The export includes only the chosen patient’s chosen recording and the readings committed when export begins. Disconnect and allow pending readings to save for a complete visit. The SVG includes the patient ID and recording ID, but no names, email addresses or phone numbers. Earlier local exercise summaries contain no raw finger readings and cannot produce an animated replay. **Send to mail** continues to attach the CSV.
+
+Deploy the updated API alongside the updated clients; SVG export needs no additional database migration or SMTP settings.
 
 ### SQL files
 

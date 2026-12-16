@@ -41,12 +41,15 @@ class PatientHistoryView extends StatefulWidget {
     required this.store,
     this.activePatient,
     this.saveCsv = savePatientCsv,
+    this.saveSvg = savePatientSvg,
   });
 
   final PatientStore store;
   final String? activePatient;
   final Future<Uri?> Function(String fileName, Stream<Uint8List> contents)
   saveCsv;
+  final Future<Uri?> Function(String fileName, Stream<Uint8List> contents)
+  saveSvg;
 
   @override
   State<PatientHistoryView> createState() => _PatientHistoryViewState();
@@ -61,6 +64,9 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
   bool _loading = false, _analyzing = false;
   bool _exporting = false;
   bool _mailing = false;
+  String? _exportingAnimation;
+  bool? _animationSucceeded;
+  bool get _fileBusy => _exporting || _mailing || _exportingAnimation != null;
   String? _mailedTo, _mailError;
   bool? _exportSucceeded;
   bool _historyFailed = false, _analysisFailed = false;
@@ -90,6 +96,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
     _loading = _analyzing = _historyFailed = _analysisFailed = false;
     _exportSucceeded = null;
     _mailedTo = _mailError = null;
+    _animationSucceeded = null;
   }
 
   @override
@@ -99,7 +106,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
   }
 
   void _submit() {
-    if (_loading || _exporting || _mailing) return;
+    if (_loading || _fileBusy) return;
     if (widget.activePatient case final String id) {
       unawaited(_load(id));
     } else if (_form.currentState?.validate() ?? false) {
@@ -152,11 +159,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
 
   Future<void> _export() async {
     final id = _loadedId;
-    if (id == null ||
-        _recordings.isEmpty ||
-        _loading ||
-        _exporting ||
-        _mailing) {
+    if (id == null || _recordings.isEmpty || _loading || _fileBusy) {
       return;
     }
     setState(() {
@@ -189,8 +192,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
         store is! PatientMailStore ||
         _recordings.isEmpty ||
         _loading ||
-        _exporting ||
-        _mailing) {
+        _fileBusy) {
       return;
     }
     setState(() {
@@ -210,6 +212,40 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
       }
     } finally {
       if (mounted) setState(() => _mailing = false);
+    }
+  }
+
+  Future<void> _exportAnimation(PatientRecordingSummary row) async {
+    final id = _loadedId;
+    final store = widget.store;
+    if (id == null ||
+        store is! PatientAnimationStore ||
+        _loading ||
+        _fileBusy) {
+      return;
+    }
+    setState(() {
+      _exportingAnimation = row.id;
+      _animationSucceeded = null;
+    });
+    bool? succeeded;
+    try {
+      final saved = await widget.saveSvg(
+        'patient-$id-recording-${row.id}-hand-animation.svg',
+        (store as PatientAnimationStore).exportAnimation(
+          PatientRecordingRef(id: row.id, patientId: id),
+        ),
+      );
+      if (saved != null) succeeded = true;
+    } catch (_) {
+      succeeded = false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _exportingAnimation = null;
+          if (_loadedId == id) _animationSucceeded = succeeded;
+        });
+      }
     }
   }
 
@@ -236,7 +272,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                   PatientIdField(
                     controller: _id,
                     onSubmit: _submit,
-                    enabled: !_exporting && !_mailing,
+                    enabled: !_fileBusy,
                     onChanged: (_) => setState(_reset),
                   ),
                 Wrap(
@@ -244,18 +280,13 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _loading || _exporting || _mailing
-                          ? null
-                          : _submit,
+                      onPressed: _loading || _fileBusy ? null : _submit,
                       icon: const Icon(Icons.history_rounded),
                       label: Text(strings.loadPatientHistory),
                     ),
                     OutlinedButton.icon(
                       onPressed:
-                          _loadedId == null ||
-                              _recordings.isEmpty ||
-                              _exporting ||
-                              _mailing
+                          _loadedId == null || _recordings.isEmpty || _fileBusy
                           ? null
                           : _export,
                       icon: const Icon(Icons.file_download_outlined),
@@ -269,8 +300,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                       onPressed:
                           _loadedId == null ||
                               _recordings.isEmpty ||
-                              _exporting ||
-                              _mailing ||
+                              _fileBusy ||
                               widget.store is! PatientMailStore
                           ? null
                           : _sendMail,
@@ -320,7 +350,19 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
             ),
           ),
         ),
-        if (_loading || _analyzing || _exporting)
+        if (_animationSucceeded case final bool succeeded)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                succeeded
+                    ? strings.animationExportReady
+                    : strings.animationExportFailed,
+              ),
+            ),
+          ),
+        if (_loading || _analyzing || _exporting || _exportingAnimation != null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: LinearProgressIndicator(),
@@ -360,11 +402,38 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                   Text('${row.readingCount} ${strings.readings}'),
                   if (row.endedAt == null) Text(strings.openRecording),
                   const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _analyzing ? null : () => _reanalyze(row.id),
-                    icon: const Icon(Icons.analytics_outlined),
-                    label: Text(strings.reanalyze),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _analyzing ? null : () => _reanalyze(row.id),
+                        icon: const Icon(Icons.analytics_outlined),
+                        label: Text(strings.reanalyze),
+                      ),
+                      if (widget.store is PatientAnimationStore)
+                        OutlinedButton.icon(
+                          key: ValueKey('export-animation-${row.id}'),
+                          onPressed: _fileBusy || _loading
+                              ? null
+                              : () => _exportAnimation(row),
+                          icon: const Icon(Icons.animation_rounded),
+                          label: Text(
+                            _exportingAnimation == row.id
+                                ? strings.exportingHandAnimation
+                                : strings.exportHandAnimation,
+                          ),
+                        ),
+                    ],
                   ),
+                  if (widget.store is PatientAnimationStore)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        strings.handAnimationExportHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                 ],
               ),
             ),

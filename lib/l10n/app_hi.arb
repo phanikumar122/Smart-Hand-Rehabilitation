@@ -250,5 +250,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "exportHandAnimation": "हाथ का ऐनिमेशन निर्यात करें",
+  "exportingHandAnimation": "ऐनिमेशन निर्यात हो रहा है…",
+  "handAnimationExportHint": "इस रिकॉर्डिंग का ऐनिमेटेड SVG। वेक्टर शेडिंग के साथ रिकॉर्ड की गई गति पर चलता है।",
+  "animationExportReady": "हाथ का SVG ऐनिमेशन सहेजा गया। चलाने के लिए ब्राउज़र में खोलें।",
+  "animationExportFailed": "हाथ का ऐनिमेशन निर्यात नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।"
 }

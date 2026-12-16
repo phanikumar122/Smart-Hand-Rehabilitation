@@ -71,6 +71,10 @@ MySQL and TiDB use the same schema for visits, recordings and patient relationsh
 
 Reanalysis uses SQL to recompute grip statistics and elapsed sample time from the saved frames. Finger and movement averages use frames marked calibrated by the app. The comparison uses the prior completed recording with readings for the same ID and skips visits still marked open. Visits are ordered by start time, with the recording number breaking ties. This keeps the order consistent across TiDB nodes.
 
+**Export hand animation** posts the patient ID to `/api/recordings/<recording-id>/animation.svg`. The API validates ownership, fixes the committed sample count and reads the sequence in pages of 500. It validates the complete timeline before sending SVG download headers. Five independent finger timelines use captured timestamps; repeated or backward timestamps advance by one millisecond in sample order. Signal gaps longer than 1.5 seconds hold the last pose, and redundant held poses are compacted.
+
+The SVG skins the bundled hand mesh and projects each finger’s envelope into a left-hand view. Contours sample consistent anatomical directions to avoid flipping when fingertips curl behind their knuckles. Native SVG animation also moves nail plates, creases and lighting; static vector shading supplies wrist, tendon and skin detail. Internal shape references share surfaces between material and clipping layers. It has no JavaScript or external assets. The browser downloads the file; Android streams it through the native document save picker. Empty, missing, incomplete and invalid recordings return an error. The file contains the patient ID, recording ID, sample count, calibration count and timing metadata. It does not include the patient’s contact details. [Export steps and viewer support](SETUP_GUIDE.md#export-a-recordings-hand-animation)
+
 ## Live data and timed exercises
 
 - A valid sensor frame is fresh for 1.5 seconds. The watchdog checks freshness every 500 ms. Only valid sensor frames refresh the live readings or contribute to exercise metrics.

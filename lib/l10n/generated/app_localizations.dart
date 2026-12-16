@@ -1564,6 +1564,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left hand'**
   String get leftHand;
+
+  /// No description provided for @exportHandAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Export hand animation'**
+  String get exportHandAnimation;
+
+  /// No description provided for @exportingHandAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting animation…'**
+  String get exportingHandAnimation;
+
+  /// No description provided for @handAnimationExportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated SVG for this recording. Plays at recorded speed with vector shading.'**
+  String get handAnimationExportHint;
+
+  /// No description provided for @animationExportReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand animation SVG saved. Open it in a browser to play.'**
+  String get animationExportReady;
+
+  /// No description provided for @animationExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t export the hand animation. Check the connection and try again.'**
+  String get animationExportFailed;
 }
 
 class _AppLocalizationsDelegate

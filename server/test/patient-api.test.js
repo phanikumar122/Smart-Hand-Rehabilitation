@@ -117,6 +117,7 @@ test('the database isolates patient history, recalculates results and exports on
   await check(404, 'POST', first + '/readings', { patientId, readings: [sample(1, [0, 0, 0, 0, 0], 300)] });
   await check(204, 'PUT', first, { patientId, profile });
   await check(204, 'PUT', first, { patientId, profile });
+  await check(404, 'POST', first + '/animation.svg', { patientId });
   assert.deepEqual(await lookup(patientId), { ...profile, revision: 1 });
   assert.equal(await lookup(otherPatient), null);
   assert.equal((await (await check(409, 'PUT', first, {
@@ -154,6 +155,18 @@ test('the database isolates patient history, recalculates results and exports on
   });
   await check(204, 'PUT', other + '/end', { patientId: otherPatient });
   await check(404, 'POST', other + '/analysis', { patientId });
+  await check(404, 'POST', other + '/animation.svg', { patientId });
+  const animation = await check(200, 'POST', first + '/animation.svg', { patientId });
+  assert.match(animation.headers.get('content-type'), /^image\/svg\+xml/);
+  assert.equal(animation.headers.get('cache-control'), 'no-store');
+  const svg = await animation.text();
+  assert.ok(svg.includes(`Patient ${patientId}`));
+  assert.ok(svg.includes(first.split('/')[1]));
+  assert.ok(svg.includes('dur="2000ms"'));
+  assert.ok(svg.includes('2 readings'));
+  assert.ok(!svg.includes(otherPatient));
+  assert.ok(!svg.includes(profile.phone));
+  assert.ok(!svg.includes('<script'));
   await check(404, 'POST', first + '/readings', { patientId: otherPatient, readings: initial });
 
   assert.equal((await (await check(409, 'PUT', repeat, { patientId, profile })).json()).error, 'profile_conflict');

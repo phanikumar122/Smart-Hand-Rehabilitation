@@ -826,4 +826,22 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get leftHand => 'ఎడమ చేయి';
+
+  @override
+  String get exportHandAnimation => 'చేతి యానిమేషన్ ఎగుమతి';
+
+  @override
+  String get exportingHandAnimation => 'యానిమేషన్ ఎగుమతి అవుతోంది…';
+
+  @override
+  String get handAnimationExportHint =>
+      'ఈ రికార్డింగ్ కోసం యానిమేటెడ్ SVG. వెక్టర్ షేడింగ్‌తో నమోదైన వేగంతో ప్లే అవుతుంది.';
+
+  @override
+  String get animationExportReady =>
+      'చేతి యానిమేషన్ SVG సేవ్ అయింది. ప్లే చేయడానికి బ్రౌజర్‌లో తెరవండి.';
+
+  @override
+  String get animationExportFailed =>
+      'చేతి యానిమేషన్ ఎగుమతి కాలేదు. కనెక్షన్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
 }

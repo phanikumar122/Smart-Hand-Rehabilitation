@@ -824,4 +824,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get leftHand => 'बायाँ हाथ';
+
+  @override
+  String get exportHandAnimation => 'हाथ का ऐनिमेशन निर्यात करें';
+
+  @override
+  String get exportingHandAnimation => 'ऐनिमेशन निर्यात हो रहा है…';
+
+  @override
+  String get handAnimationExportHint =>
+      'इस रिकॉर्डिंग का ऐनिमेटेड SVG। वेक्टर शेडिंग के साथ रिकॉर्ड की गई गति पर चलता है।';
+
+  @override
+  String get animationExportReady =>
+      'हाथ का SVG ऐनिमेशन सहेजा गया। चलाने के लिए ब्राउज़र में खोलें।';
+
+  @override
+  String get animationExportFailed =>
+      'हाथ का ऐनिमेशन निर्यात नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।';
 }

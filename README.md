@@ -8,6 +8,8 @@ Patient recording is available on the web and in Android builds with an API URL.
 
 The live view shows a left hand with independent finger movement, a 4096 × 4096 skin material, refined geometry and studio lighting. Rendering follows the display resolution. [Mail setup and the existing database migration](docs/SETUP_GUIDE.md#export-a-patients-hand-readings)
 
+Each saved patient recording has an **Export hand animation** button in **Progress → Patient history**. It saves a standalone animated SVG of that visit’s left-hand movements at recorded speed. Finger silhouettes follow the live hand mesh, with shaped knuckles, nail plates, skin creases and soft vector lighting. SVG scales without pixelation. Open the file directly in a browser to play it. [SVG export](docs/SETUP_GUIDE.md#export-a-recordings-hand-animation)
+
 ## Start here
 
 | Guide | What it covers |
@@ -27,6 +29,8 @@ Validation covers Flutter tests, API tests against MySQL, and the Android and we
 Physical Bluetooth pairing, sensor response, motor behavior and Jetson Nano setup still need bench verification. Electrical reliability and clinical suitability require separate qualification. [Bench and soak tests](docs/BENCH_TEST_GUIDE.md)
 
 CSV export and email delivery are available on demand. Scheduled weekly report generation is pending. The required report regex or an accepted sample and the demo document with expected extraction output are still needed for acceptance testing. [Current export format](docs/SETUP_GUIDE.md#export-a-patients-hand-readings)
+
+Animated SVG export has automated API, patient-isolation, timing and file-saving coverage. A website download and browser playback were verified with simulated readings. The Android build and native save paths passed automated checks; manual SVG saving on Android remains unverified because the emulator encountered graphics failures and desktop testing was stopped.
 
 Force-closing the app can leave a visit marked open in the database. Use **Disconnect Glove** and leave the app open while pending readings save. [Recording lifecycle](docs/DATA_FLOW.md#patient-capture-and-reanalysis)
 

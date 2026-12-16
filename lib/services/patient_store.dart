@@ -29,7 +29,12 @@ abstract interface class PatientMailStore {
   Future<String> emailReadings(String patientId);
 }
 
-class MySqlPatientStore implements PatientStore, PatientMailStore {
+abstract interface class PatientAnimationStore {
+  Stream<Uint8List> exportAnimation(PatientRecordingRef recording);
+}
+
+class MySqlPatientStore
+    implements PatientStore, PatientMailStore, PatientAnimationStore {
   MySqlPatientStore({required this._baseUrl});
 
   final Uri _baseUrl;
@@ -156,16 +161,30 @@ class MySqlPatientStore implements PatientStore, PatientMailStore {
 
   @override
   Stream<Uint8List> exportReadings(String patientId) async* {
+    yield* _download('patient-export', {'patientId': patientId}, 'text/csv');
+  }
+
+  @override
+  Stream<Uint8List> exportAnimation(PatientRecordingRef recording) async* {
+    yield* _download('recordings/${recording.id}/animation.svg', {
+      'patientId': recording.patientId,
+    }, 'image/svg+xml');
+  }
+
+  Stream<Uint8List> _download(
+    String path,
+    Map<String, Object> body,
+    String mimeType,
+  ) async* {
     final client = http.Client();
     try {
-      final request = _request('POST', 'patient-export', {
-        'patientId': patientId,
-      })..headers['Accept'] = 'text/csv';
+      final request = _request('POST', path, body)
+        ..headers['Accept'] = mimeType;
       final response = await client
           .send(request)
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 60));
       if (response.statusCode != 200 ||
-          response.headers['content-type']?.split(';').first != 'text/csv') {
+          response.headers['content-type']?.split(';').first != mimeType) {
         throw PatientStoreException(response.statusCode);
       }
       await for (final chunk in response.stream.timeout(
@@ -173,6 +192,10 @@ class MySqlPatientStore implements PatientStore, PatientMailStore {
       )) {
         yield chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
       }
+    } on TimeoutException {
+      throw const PatientStoreConnectionException();
+    } on http.ClientException {
+      throw const PatientStoreConnectionException();
     } finally {
       client.close();
     }
