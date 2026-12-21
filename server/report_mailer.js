@@ -14,18 +14,19 @@ export function createReportMailer(env = process.env) {
     greetingTimeout: 10000,
     socketTimeout: 45000,
   });
-  return async ({ patientId, mailAddress, contents }) => {
+  return async ({ patientId, mailAddress, contents, animations = [] }) => {
     const result = await transport.sendMail({
       from: env.SMTP_FROM,
       to: { address: mailAddress },
-      subject: 'Hand rehabilitation readings for patient ' + patientId,
+      subject: 'Hand rehabilitation report for patient ' + patientId,
       text: 'The attached CSV contains the saved hand rehabilitation readings for patient ' +
-        patientId + '. Timestamps are in UTC.',
+        patientId + '. Each attached SVG replays a saved recording as an animated left hand. ' +
+        'Timestamps are in UTC.',
       attachments: [{
         filename: 'patient-' + patientId + '-hand-readings.csv',
         content: contents,
         contentType: 'text/csv; charset=utf-8',
-      }],
+      }, ...animations],
     });
     if (!result.accepted?.length) throw new Error('Mail recipient was not accepted');
   };

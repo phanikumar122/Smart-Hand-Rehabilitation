@@ -785,7 +785,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get mailAddress => 'మెయిల్ చిరునామా';
 
   @override
-  String get mailAddressHint => 'CSV నివేదిక కోసం రోగి లేదా వైద్యుని ఈమెయిల్.';
+  String get mailAddressHint =>
+      'CSV మరియు SVG నివేదిక కోసం రోగి లేదా వైద్యుని ఈమెయిల్.';
 
   @override
   String get patientInvalidMail =>
@@ -809,7 +810,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String patientMailSent(String mailAddress) {
-    return 'CSV నివేదిక $mailAddressకు పంపబడింది.';
+    return 'CSV మరియు హ్యాండ్ యానిమేషన్ SVG నివేదిక $mailAddressకు పంపబడింది.';
   }
 
   @override

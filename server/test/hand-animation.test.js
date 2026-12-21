@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import sharp from 'sharp';
 
 import { createApp } from '../app.js';
-import { animationTimeline, recordingSvg } from '../hand_animation.js';
+import { animationFrames, animationTimeline, recordingSvg } from '../hand_animation.js';
+import { renderHandFrame } from '../hand_mesh_renderer.js';
 
 const id = '3632fb96-6540-4365-b69a-e4672989104a';
 const recording = { recording_id: id, started_at: '2026-12-16 12:00:00.000',
   ended_at: '2026-12-16 12:00:10.000', next_sequence: 5 };
 const sample = (sequence, time, bends = [0, 0, 0, 0, 0]) => ({
-  sample_sequence: sequence, captured_at: `2026-12-16 12:00:${time}`,
+  sample_sequence: sequence, captured_at: '2026-12-16 12:00:' + time,
   thumb: bends[0], index_finger: bends[1], middle: bends[2], ring: bends[3], pinky: bends[4],
   calibrated: 1, grip: 400,
 });
@@ -35,103 +37,100 @@ async function collect(source) {
   return result;
 }
 
-test('SVG uses recorded timestamps, five independent left-hand digits and native animation', async () => {
+function embeddedWebp(svg) {
+  const marker = 'href="data:image/webp;base64,';
+  const start = svg.indexOf(marker);
+  assert.ok(start >= 0, 'The hand animation must be embedded in the SVG');
+  const content = start + marker.length;
+  return Buffer.from(svg.slice(content, svg.indexOf('"', content)), 'base64');
+}
+
+test('timeline preserves recorded times, independent digits and invalid clock recovery', async () => {
   const timeline = await animationTimeline(database(), recording);
   assert.equal(timeline.duration, 2000);
   assert.deepEqual(timeline.timelines[0], [[0, 0], [100, 30], [900, 60], [2000, 90]]);
-  const svg = await collect(recordingSvg(database(), 'PAT-001', recording));
-  assert.ok(svg.startsWith('<?xml'));
-  assert.ok(svg.endsWith('</svg>'));
-  assert.ok(svg.includes('xmlns="http://www.w3.org/2000/svg"'));
-  for (const finger of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
-    assert.ok(svg.includes(`id="finger-${finger}"`));
-  }
-  assert.ok(svg.includes('dur="2000ms"'));
-  assert.ok(svg.includes('keyTimes="0;0.05;0.45;1"'));
-  assert.ok(svg.includes('&quot;recordingId&quot;:&quot;' + id));
-  assert.ok(!/NaN|Infinity|undefined|<script|<image|\bhref="(?!#)/.test(svg));
-  const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const reference of svg.matchAll(/(?:href="#|url\(#)([^"\)]+)/g)) {
-    assert.ok(ids.includes(reference[1]), `Missing internal SVG resource ${reference[1]}`);
-  }
-  for (const animation of svg.matchAll(/<animate ([^>]+)\/>/g)) {
-    const times = /keyTimes="([^"]+)"/.exec(animation[1])[1].split(';').map(Number);
-    const values = /values="([^"]+)"/.exec(animation[1])[1].split(';');
-    assert.equal(times.length, values.length);
-    assert.equal(times[0], 0);
-    assert.equal(times.at(-1), 1);
-    assert.ok(times.every((time, i) => i === 0 || time > times[i - 1]));
-    if (animation[1].includes('attributeName="d"')) {
-      assert.equal(new Set(values.map(value => value.replace(/[^A-Za-z]/g, ''))).size, 1);
-    }
-  }
-});
+  assert.deepEqual(timeline.samples.map(item => item.time), [0, 100, 900, 2000]);
+  assert.deepEqual(timeline.samples[2].bends, [60, 10, 20, 30, 40]);
 
-test('holds repeated poses, handles missing signal, repeated timestamps and a single sample', async () => {
   const rows = [sample(1, '00.000'), sample(2, '00.100'), sample(3, '00.200'),
     sample(4, '00.300'), sample(5, '04.000', [50, 0, 0, 0, 0]),
     sample(6, '04.000', [60, 0, 0, 0, 0]), sample(7, '03.000', [70, 0, 0, 0, 0])];
   const saved = { ...recording, next_sequence: 8 };
-  const result = await animationTimeline(database(rows, saved), saved);
-  assert.deepEqual(result.timelines[0], [[0, 0], [3999, 0], [4000, 50], [4001, 60], [4002, 70]]);
-  assert.deepEqual(result.timelines[1], [[0, 0], [4002, 0]]);
-  const single = { ...recording, next_sequence: 2 };
-  const svg = await collect(recordingSvg(database([samples[0]], single), 'PAT-001', single));
-  assert.ok(!svg.includes('<animate '));
-  assert.ok(svg.includes('1 readings'));
+  const recovered = await animationTimeline(database(rows, saved), saved);
+  assert.deepEqual(recovered.timelines[0], [[0, 0], [3999, 0], [4000, 50], [4001, 60], [4002, 70]]);
+  assert.deepEqual(recovered.timelines[1], [[0, 0], [4002, 0]]);
 });
 
-test('paginates a long static session and keeps repeated poses compact', async () => {
-  const rows = Array.from({ length: 1200 }, (_, i) => ({ ...samples[0], sample_sequence: i + 1,
-    captured_at: new Date(Date.UTC(2026, 11, 16, 12) + i * 100).toISOString().slice(0, -1).replace('T', ' ') }));
+test('each digit follows AnimatedHand easeOutCubic timing independently', () => {
+  const frames = animationFrames([
+    { time: 0, bends: [0, 0, 0, 0, 0] },
+    { time: 100, bends: [60, 30, 0, 0, 0] },
+  ], 100);
+  assert.equal(frames.duration, 230);
+  let time = 0, middlePose;
+  for (let index = 0; index < frames.poses.length; index++) {
+    if (time === 165) middlePose = frames.poses[index];
+    time += frames.delays[index];
+  }
+  assert.deepEqual(middlePose, [52.5, 26.25, 0, 0, 0]);
+  assert.equal(time, frames.duration);
+});
+
+test('SVG has the app theme, accessible metadata and a self-contained animated WebP', async () => {
+  const svg = await collect(recordingSvg(database(), 'PAT-001', recording));
+  assert.ok(svg.startsWith('<?xml'));
+  assert.ok(svg.endsWith('</svg>'));
+  assert.ok(svg.includes('xmlns="http://www.w3.org/2000/svg"'));
+  assert.ok(svg.includes('prefers-color-scheme:light'));
+  assert.ok(svg.includes('#0b0b0b') && svg.includes('#141414') && svg.includes('#f5f5f5'));
+  assert.ok(svg.includes('bundled-skinned-hand-mesh'));
+  assert.ok(svg.includes('&quot;recordingId&quot;:&quot;' + id));
+  assert.ok(svg.includes('2130')); // final 130 ms hand transition is allowed to finish
+  assert.ok(!svg.includes('<script'));
+  assert.ok(!svg.includes('href="http:') && !svg.includes('href="https:'));
+  const image = await sharp(embeddedWebp(svg), { animated: true }).metadata();
+  assert.equal(image.format, 'webp');
+  assert.equal(image.width, 450);
+  assert.equal(image.pageHeight, 398);
+  assert.ok(image.pages > 1, 'Changing readings should produce an animated image');
+});
+
+test('single and repeated poses stay still, while each bent digit changes the rendered mesh', async () => {
+  const saved = { ...recording, next_sequence: 2 };
+  const svg = await collect(recordingSvg(database([samples[0]], saved), 'PAT-001', saved));
+  assert.ok(svg.includes('1 readings'));
+  const image = await sharp(embeddedWebp(svg), { animated: true }).metadata();
+  assert.ok(!image.pages || image.pages === 1);
+
+  const open = await renderHandFrame([0, 0, 0, 0, 0], { width: 180, height: 160 });
+  const openAlpha = open.filter((value, index) => index % 4 === 3 && value > 0).length;
+  assert.ok(openAlpha > 1000);
+  for (let finger = 0; finger < 5; finger++) {
+    const pose = [0, 0, 0, 0, 0];
+    pose[finger] = 90;
+    const bent = await renderHandFrame(pose, { width: 180, height: 160 });
+    assert.ok(bent.some((value, index) => value !== open[index]), 'Finger ' + finger + ' must move');
+  }
+});
+
+test('long static exports stay compact and long dynamic timelines respect the frame cap', async () => {
+  const rows = Array.from({ length: 1200 }, (_, index) => ({ ...samples[0], sample_sequence: index + 1,
+    captured_at: new Date(Date.UTC(2026, 11, 16, 12) + index * 100).toISOString().slice(0, -1).replace('T', ' ') }));
   const saved = { ...recording, next_sequence: 1201 };
   const svg = await collect(recordingSvg(database(rows, saved), 'PAT-001', saved));
   assert.ok(svg.length < 30000);
-  const still = await collect(recordingSvg(database([samples[0]], {
-    ...recording, next_sequence: 2,
-  }), 'PAT-001', { ...recording, next_sequence: 2 }));
-  assert.ok(svg.length - still.length < 100, 'Held poses must not repeat geometry for every sample');
   assert.ok(svg.includes('119.900 s'));
   assert.ok(svg.includes('1200 readings'));
-});
+  assert.ok(svg.includes('data:image/webp;base64'));
 
-test('all calibrated bend values produce finite, compatible hand surfaces and fingers remain independent', async () => {
-  const rows = Array.from({ length: 91 }, (_, bend) => ({
-    ...samples[0], sample_sequence: bend + 1,
-    captured_at: new Date(Date.UTC(2026, 11, 16, 12) + bend * 100).toISOString().slice(0, -1).replace('T', ' '),
-    thumb: bend, index_finger: bend, middle: bend, ring: bend, pinky: bend,
+  const active = Array.from({ length: 1200 }, (_, index) => ({
+    time: index * 100,
+    bends: [index % 91, (index * 2) % 91, (index * 3) % 91, (index * 4) % 91, (index * 5) % 91],
   }));
-  const saved = { ...recording, next_sequence: 92 };
-  const allBends = await collect(recordingSvg(database(rows, saved), 'PAT-001', saved));
-  assert.ok(!/NaN|Infinity|undefined/.test(allBends));
-  const surfaces = [...allBends.matchAll(/<path id="surface-([^"]+)"[^>]*>([\s\S]*?)<\/path>/g)];
-  assert.equal(surfaces.length, 5);
-  for (const surface of surfaces) {
-    const values = /values="([^"]+)"/.exec(surface[2])[1].split(';');
-    assert.equal(values.length, 91);
-    assert.equal(new Set(values.map(path => path.replace(/[^A-Za-z]/g, ''))).size, 1);
-    let previous;
-    for (const path of values) {
-      const coordinates = path.match(/-?\d+(?:\.\d+)?/g).map(Number);
-      assert.ok(coordinates.every((coordinate, i) => coordinate >= 40 && coordinate <= (i % 2 ? 940 : 850)),
-        `${surface[1]} must stay within the hand area`);
-      if (previous) {
-        for (let i = 0; i < coordinates.length; i += 2) {
-          assert.ok(Math.hypot(coordinates[i] - previous[i], coordinates[i + 1] - previous[i + 1]) < 12,
-            `${surface[1]} contour must not flip as its fingertip folds behind the knuckle`);
-        }
-      }
-      previous = coordinates;
-    }
-  }
-  const one = { ...recording, next_sequence: 2 };
-  const open = await collect(recordingSvg(database([samples[0]], one), 'PAT-001', one));
-  const indexBent = await collect(recordingSvg(database([{ ...samples[0], index_finger: 90 }], one), 'PAT-001', one));
-  for (const finger of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
-    const path = new RegExp(`<path id="surface-${finger}" d="([^"]+)"`);
-    assert.equal(path.exec(open)[1] === path.exec(indexBent)[1], finger !== 'index');
-  }
+  const frames = animationFrames(active, 119900);
+  assert.ok(frames.frameCount <= 900);
+  assert.equal(frames.duration, 120030);
+  assert.equal(frames.delays.reduce((sum, delay) => sum + delay, 0), frames.duration);
 });
 
 test('download isolates the selected patient and recording and rejects invalid identifiers', async context => {
@@ -145,8 +144,8 @@ test('download isolates the selected patient and recording and rejects invalid i
   const response = await download(id, 'PAT-001');
   assert.equal(response.status, 200);
   assert.ok(response.headers.get('content-type').startsWith('image/svg+xml'));
-  assert.ok(response.headers.get('content-disposition').includes(`patient-PAT-001-recording-${id}-hand-animation.svg`));
-  assert.ok((await response.text()).includes('<animate '));
+  assert.ok(response.headers.get('content-disposition').includes('patient-PAT-001-recording-' + id));
+  assert.ok((await response.text()).includes('data:image/webp;base64'));
   assert.equal((await download(id, 'PAT-OTHER')).status, 404);
   assert.equal((await download('4632fb96-6540-4365-b69a-e4672989104a', 'PAT-001')).status, 404);
   assert.equal((await download('bad', 'PAT-001')).status, 400);
@@ -169,7 +168,7 @@ test('empty and corrupt recordings return an error instead of an SVG download', 
     const server = createApp(database(rows, saved)).listen(0, '127.0.0.1');
     await once(server, 'listening');
     context.after(() => new Promise(resolve => server.close(resolve)));
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/recordings/${id}/animation.svg`, {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/recordings/' + id + '/animation.svg', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ patientId: 'PAT-001' }),
     });

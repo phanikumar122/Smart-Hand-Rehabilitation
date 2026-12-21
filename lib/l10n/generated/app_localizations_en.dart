@@ -784,7 +784,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mailAddress => 'Mail address';
 
   @override
-  String get mailAddressHint => 'Patient or doctor email for the CSV report.';
+  String get mailAddressHint =>
+      'Patient or doctor email for the CSV and SVG report.';
 
   @override
   String get patientInvalidMail => 'Enter a valid email address.';
@@ -807,7 +808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String patientMailSent(String mailAddress) {
-    return 'CSV report sent to $mailAddress.';
+    return 'CSV and hand animation SVG report sent to $mailAddress.';
   }
 
   @override

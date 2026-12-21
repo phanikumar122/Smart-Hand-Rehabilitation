@@ -191,7 +191,7 @@ The **Session** tab can time an exercise within a patient recording. Starting or
 
 In **Patient history**, load the patient ID and select **Export CSV**. The app saves `patient-<patient-id>-hand-readings.csv`. It contains all readings committed for that ID when the export starts, ordered by recording and sample sequence. The browser downloads the CSV. On Android, choose where to save it.
 
-The adjacent **Send to mail** button sends the same CSV as an attachment to the mail address saved during intake. The app shows the recipient when the mail server accepts the message. It shows an error if SMTP is unavailable or the saved address is missing. Email sends only when the button is pressed.
+The adjacent **Send to mail** button sends the same CSV and one animated SVG for each saved recording as attachments to the mail address saved during intake. Each SVG contains the app-matched hand animation as an embedded WebP. The app shows the recipient when the mail server accepts the message. It shows an error if SMTP is unavailable or the saved address is missing. Email sends only when the button is pressed.
 
 For an existing MySQL or TiDB database, apply `database/migrations/20261216_patient_mail.sql` once before starting the updated API. New databases use the updated `database/schema.sql`. The new nullable column preserves existing profiles. Enter an address during their next intake.
 
@@ -212,11 +212,11 @@ See [verification status](../README.md#verification-status) for weekly reporting
 3. Select **Export hand animation** on that recording. The website downloads the SVG. On Android, choose a destination and confirm **Save**; cancelling leaves the recording unchanged.
 4. Open `patient-<patient-id>-recording-<recording-id>-hand-animation.svg` directly in Chrome, Edge, Firefox or Safari to play the repeating animation. Static image viewers may show only the first pose.
 
-The file replays each finger from saved readings at the recorded speed, with a left-hand view and vector shading. It contains no scripts, external assets or video frames. It can scale to 4K or larger without pixelation; the shading approximates the live 3D hand’s appearance. Longer recordings and changing poses increase the file size. A single reading exports a still pose. Gaps longer than 1.5 seconds hold the last pose until the next sample.
+The file replays each finger from saved readings at the recorded speed, with a left-hand view rendered from the app’s skinned mesh, texture and eased motion. It embeds the animation as WebP inside the SVG wrapper, with no scripts or external assets. The wrapper scales as vector artwork; the hand is a raster image and may soften when enlarged well beyond its export resolution. Longer recordings with changing poses increase the file size. A single reading exports a still pose. Gaps longer than 1.5 seconds hold the last pose until the next sample.
 
-The export includes only the chosen patient’s chosen recording and the readings committed when export begins. Disconnect and allow pending readings to save for a complete visit. The SVG includes the patient ID and recording ID, but no names, email addresses or phone numbers. Earlier local exercise summaries contain no raw finger readings and cannot produce an animated replay. **Send to mail** continues to attach the CSV.
+The export includes only the chosen patient’s chosen recording and the readings committed when export begins. Disconnect and allow pending readings to save for a complete visit. The SVG includes the patient ID and recording ID, but no names, email addresses or phone numbers. Earlier local exercise summaries contain no raw finger readings and cannot produce an animated replay. **Send to mail** also attaches the animated SVG for each saved recording with the CSV. The SVG’s header, card and summary follow the browser’s light or dark preference; the hand uses the app’s skinned mesh, texture and easing inside an embedded animated WebP.
 
-Deploy the updated API alongside the updated clients; SVG export needs no additional database migration or SMTP settings.
+Deploy the updated API alongside the updated clients and install the server dependencies from server/package-lock.json so Sharp is available; SVG export needs no additional database migration or SMTP settings.
 
 ### SQL files
 

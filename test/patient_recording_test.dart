@@ -180,7 +180,9 @@ void main() {
       store.mailGate!.complete('doctor@example.test');
       await tester.pumpAndSettle();
       expect(
-        find.text('CSV report sent to doctor@example.test.'),
+        find.text(
+          'CSV and hand animation SVG report sent to doctor@example.test.',
+        ),
         findsOneWidget,
       );
       store.mailGate = null;
@@ -197,7 +199,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('CSV report sent to doctor@example.test.'),
+        find.text(
+          'CSV and hand animation SVG report sent to doctor@example.test.',
+        ),
         findsNothing,
       );
     },

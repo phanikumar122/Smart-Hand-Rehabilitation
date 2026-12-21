@@ -1496,7 +1496,7 @@ abstract class AppLocalizations {
   /// No description provided for @mailAddressHint.
   ///
   /// In en, this message translates to:
-  /// **'Patient or doctor email for the CSV report.'**
+  /// **'Patient or doctor email for the CSV and SVG report.'**
   String get mailAddressHint;
 
   /// No description provided for @patientInvalidMail.
@@ -1538,7 +1538,7 @@ abstract class AppLocalizations {
   /// No description provided for @patientMailSent.
   ///
   /// In en, this message translates to:
-  /// **'CSV report sent to {mailAddress}.'**
+  /// **'CSV and hand animation SVG report sent to {mailAddress}.'**
   String patientMailSent(String mailAddress);
 
   /// No description provided for @patientMailNotConfigured.

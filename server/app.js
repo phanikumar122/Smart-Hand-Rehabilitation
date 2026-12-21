@@ -236,6 +236,32 @@ async function* patientCsv(pool, patientId, recordings) {
   }
 }
 
+function svgRecording(summary) {
+  const sqlDate = iso => iso.slice(0, -1).replace('T', ' ');
+  return {
+    recording_id: summary.id,
+    started_at: sqlDate(summary.startedAt),
+    ended_at: summary.endedAt === null ? null : sqlDate(summary.endedAt),
+    next_sequence: summary.readingCount + 1,
+  };
+}
+
+async function recordingAnimations(pool, patientId, recordings) {
+  const animations = [];
+  for (const recording of recordings) {
+    let svg = '';
+    for await (const chunk of recordingSvg(pool, patientId, svgRecording(recording))) {
+      svg += chunk;
+    }
+    animations.push({
+      filename: 'patient-' + patientId + '-recording-' + recording.id + '-hand-animation.svg',
+      content: svg,
+      contentType: 'image/svg+xml; charset=utf-8',
+    });
+  }
+  return animations;
+}
+
 async function analyze(connection, row) {
   const [[totals]] = await connection.execute(
     `SELECT COUNT(*) AS readings, COALESCE(SUM(calibrated), 0) AS calibrated,
@@ -396,9 +422,12 @@ export function createApp(pool, {
     }
     const recordings = (await patientHistory(pool, patientId)).reverse();
     if (recordings.length === 0) throw new RequestError(404, 'no_patient_readings');
+    // Build every hand animation before streaming, so a corrupt recording
+    // fails without sending a partial report.
+    const animations = await recordingAnimations(pool, patientId, recordings);
     const contents = Readable.from(patientCsv(pool, patientId, recordings));
     try {
-      await sendReport({ patientId, mailAddress: profile.mailAddress, contents });
+      await sendReport({ patientId, mailAddress: profile.mailAddress, contents, animations });
     } catch {
       throw new RequestError(502, 'mail_delivery_failed');
     } finally {

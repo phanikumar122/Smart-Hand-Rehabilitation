@@ -4,11 +4,11 @@ Smart Glove App is the Android and web companion for an Arduino Nano rehabilitat
 
 The Flutter app provides a live hand view, guided calibration and haptic controls in English, Telugu and Hindi. The default Android build connects directly to the glove and saves timed exercise summaries on the phone. [Android setup](docs/SETUP_GUIDE.md#run-on-android)
 
-Patient recording is available on the web and in Android builds with an API URL. Enter the patient’s details and a report mail address before connecting the glove. Recording starts after connection and the profile saves. Use the same patient ID to compare visits. **Export CSV** downloads saved readings, and **Send to mail** sends that CSV to the saved address when SMTP is configured. The API supports local MySQL and TiDB Cloud. [TiDB Cloud setup](docs/TIDB_CLOUD_GUIDE.md)
+Patient recording is available on the web and in Android builds with an API URL. Enter the patient’s details and a report mail address before connecting the glove. Recording starts after connection and the profile saves. Use the same patient ID to compare visits. **Export CSV** downloads saved readings, and **Send to mail** sends that CSV with an animated SVG of each recording to the saved address when SMTP is configured. The API supports local MySQL and TiDB Cloud. [TiDB Cloud setup](docs/TIDB_CLOUD_GUIDE.md)
 
 The live view shows a left hand with independent finger movement, a 4096 × 4096 skin material, refined geometry and studio lighting. Rendering follows the display resolution. [Mail setup and the existing database migration](docs/SETUP_GUIDE.md#export-a-patients-hand-readings)
 
-Each saved patient recording has an **Export hand animation** button in **Progress → Patient history**. It saves a standalone animated SVG of that visit’s left-hand movements at recorded speed. Finger silhouettes follow the live hand mesh, with shaped knuckles, nail plates, skin creases and soft vector lighting. SVG scales without pixelation. Open the file directly in a browser to play it. [SVG export](docs/SETUP_GUIDE.md#export-a-recordings-hand-animation)
+Each saved patient recording has an **Export hand animation** button in **Progress → Patient history**. It saves a standalone, theme-matched SVG of that visit’s left-hand movements at recorded speed. The hand frames use the app’s bundled skinned GLB mesh, texture, camera and independent 130 ms eased finger motion; the SVG embeds them as animated WebP and needs no script or external asset. The hand scales as an image inside the infinitely scalable SVG wrapper. The wrapper follows the browser’s light or dark color preference. Open the file directly in a browser to play it. [SVG export](docs/SETUP_GUIDE.md#export-a-recordings-hand-animation)
 
 ## Start here
 
@@ -30,7 +30,7 @@ Physical Bluetooth pairing, sensor response, motor behavior and Jetson Nano setu
 
 CSV export and email delivery are available on demand. Scheduled weekly report generation is pending. The required report regex or an accepted sample and the demo document with expected extraction output are still needed for acceptance testing. [Current export format](docs/SETUP_GUIDE.md#export-a-patients-hand-readings)
 
-Animated SVG export has automated API, patient-isolation, timing and file-saving coverage. A website download and browser playback were verified with simulated readings. The Android build and native save paths passed automated checks; manual SVG saving on Android remains unverified because the emulator encountered graphics failures and desktop testing was stopped.
+Animated SVG export has automated API, patient-isolation, eased timing, embedded-WebP and file-saving coverage. A website download and browser playback were verified with simulated readings. The Android build and native save paths passed automated checks; manual SVG saving on Android remains unverified because the emulator encountered graphics failures and desktop testing was stopped.
 
 Force-closing the app can leave a visit marked open in the database. Use **Disconnect Glove** and leave the app open while pending readings save. [Recording lifecycle](docs/DATA_FLOW.md#patient-capture-and-reanalysis)
 

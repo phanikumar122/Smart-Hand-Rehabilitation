@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 
 import { createApp } from '../app.js';
+import { recordingSvg } from '../hand_animation.js';
 import { isMailAddressValid, parseProfile } from '../patient_profile.js';
 import { createReportMailer } from '../report_mailer.js';
 
@@ -52,13 +53,13 @@ test('email validation rejects header injection and round-trips a report address
   assert.equal(createReportMailer({}), null);
 });
 
-test('mail sends the same CSV as export to the saved address for the loaded patient', async context => {
+test('mail sends the same CSV and recording SVG as export to the saved address for the loaded patient', async context => {
   const sent = [];
   const api = await start(context, database(), {
-    sendReport: async ({ patientId, mailAddress, contents }) => {
+    sendReport: async ({ patientId, mailAddress, contents, animations }) => {
       let csv = '';
       for await (const chunk of contents) csv += chunk;
-      sent.push({ patientId, mailAddress, csv });
+      sent.push({ patientId, mailAddress, csv, animations });
     },
   });
   const body = { patientId: 'PAT-001', mailAddress: 'ignored@example.test' };
@@ -66,8 +67,88 @@ test('mail sends the same CSV as export to the saved address for the loaded pati
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { mailAddress: profile.mailAddress });
   const csv = await (await api('patient-export', body)).text();
-  assert.deepEqual(sent, [{ patientId: 'PAT-001', mailAddress: profile.mailAddress, csv }]);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].patientId, 'PAT-001');
+  assert.equal(sent[0].mailAddress, profile.mailAddress);
+  assert.equal(sent[0].csv, csv);
   assert.ok(csv.includes('10,20,30,40,50,400,1'));
+  assert.equal(sent[0].animations.length, 1);
+  const [animation] = sent[0].animations;
+  assert.equal(animation.filename, 'patient-PAT-001-recording-visit-1-hand-animation.svg');
+  assert.equal(animation.contentType, 'image/svg+xml; charset=utf-8');
+  let expected = '';
+  for await (const chunk of recordingSvg({
+    async execute(sql, values) {
+      assert.ok(sql.includes('FROM glove_readings'));
+      assert.deepEqual(values, ['visit-1', 0, 1]);
+      return [[{ sample_sequence: 1, captured_at: '2026-12-16 12:00:01.000',
+        thumb: 10, index_finger: 20, middle: 30, ring: 40, pinky: 50, grip: 400, calibrated: 1 }]];
+    },
+  }, 'PAT-001', { recording_id: 'visit-1', started_at: '2026-12-16 12:00:00.000',
+    ended_at: null, next_sequence: 2 })) expected += chunk;
+  assert.equal(animation.content, expected);
+  assert.ok(animation.content.startsWith('<?xml'));
+  assert.ok(animation.content.endsWith('</svg>'));
+});
+
+test('mail attaches one SVG per recording and fails before sending when a recording is corrupt', async context => {
+  const pool = {
+    async execute(sql, values) {
+      if (sql.includes('FROM patient_profiles')) {
+        return [[{ mail_address: profile.mailAddress, revision: 1 }]];
+      }
+      if (sql.includes('FROM patient_recordings') && sql.includes('ORDER BY started_at DESC')) {
+        return [[
+          { recording_id: 'visit-2', started_at: '2026-12-16 13:00:00.000',
+            ended_at: null, next_sequence: 2 },
+          { recording_id: 'visit-1', started_at: '2026-12-16 12:00:00.000',
+            ended_at: null, next_sequence: 2 },
+        ]];
+      }
+      assert.ok(sql.includes('FROM glove_readings'));
+      assert.equal(values[1], 0);
+      assert.equal(values[2], 1);
+      return [[{ sample_sequence: 1, captured_at: '2026-12-16 12:00:01.000',
+        thumb: 10, index_finger: 20, middle: 30, ring: 40, pinky: 50, grip: 400, calibrated: 1 }]];
+    },
+  };
+  const sent = [];
+  const api = await start(context, pool, {
+    sendReport: async ({ patientId, mailAddress, contents, animations }) => {
+      for await (const chunk of contents) void chunk;
+      sent.push({ patientId, mailAddress, animations });
+    },
+  });
+  const response = await api('patient-mail', { patientId: 'PAT-001' });
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].animations.map(animation => animation.filename), [
+    'patient-PAT-001-recording-visit-1-hand-animation.svg',
+    'patient-PAT-001-recording-visit-2-hand-animation.svg',
+  ]);
+  assert.ok(sent[0].animations.every(animation => animation.content.startsWith('<?xml')));
+
+  const corrupt = {
+    async execute(sql, values) {
+      if (sql.includes('FROM patient_profiles')) {
+        return [[{ mail_address: profile.mailAddress, revision: 1 }]];
+      }
+      if (sql.includes('FROM patient_recordings') && sql.includes('ORDER BY started_at DESC')) {
+        return [[{ recording_id: 'visit-1', started_at: '2026-12-16 12:00:00.000',
+          ended_at: null, next_sequence: 2 }]];
+      }
+      assert.ok(sql.includes('FROM glove_readings'));
+      return [[{ sample_sequence: 1, captured_at: '2026-12-16 12:00:01.000',
+        thumb: 91, index_finger: 20, middle: 30, ring: 40, pinky: 50, grip: 400, calibrated: 1 }]];
+    },
+  };
+  let called = false;
+  const failing = await start(context, corrupt, {
+    sendReport: async () => { called = true; },
+  });
+  const failed = await failing('patient-mail', { patientId: 'PAT-001' });
+  assert.equal(failed.status, 503);
+  assert.equal(called, false);
 });
 
 test('mail reports missing setup, address, readings and SMTP failure without success', async context => {
