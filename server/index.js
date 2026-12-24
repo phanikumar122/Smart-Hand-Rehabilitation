@@ -11,6 +11,18 @@ if (!process.env.MYSQL_USER || !process.env.MYSQL_PASSWORD) {
 }
 
 const pool = openDatabase();
+// Check the configured database and schema before announcing a ready API.
+try {
+  await pool.query(
+    'SELECT 1 FROM patients, patient_profiles, patient_recordings, recording_intakes, glove_readings, exercise_sessions LIMIT 0',
+  );
+} catch (error) {
+  // Database messages can contain SQL values; print only the diagnostic code.
+  console.error('Smart Glove database connection failed:', error.code ?? error.name);
+  await pool.end();
+  process.exit(1);
+}
+console.log(isLocalDatabase() ? 'Database connected: local MySQL.' : 'Database connected: remote TiDB/MySQL over verified TLS.');
 
 const app = createApp(pool, {
   port,

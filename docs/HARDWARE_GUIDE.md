@@ -14,11 +14,11 @@ Use a Classic Nano or ATmega328P-compatible board with A6 and A7 physically expo
 
 | Signal | Nano pin | Notes |
 |---|---|---|
-| Thumb flex | A0 | ADC voltage divider |
-| Index flex | A1 | ADC voltage divider |
+| Thumb flex | A6 | Analog-only input on Classic Nano |
+| Index flex | A3 | ADC voltage divider |
 | Middle flex | A2 | ADC voltage divider |
-| Ring flex | A3 | ADC voltage divider |
-| Pinky flex | A6 | Analog-only input on Classic Nano |
+| Ring flex | A1 | ADC voltage divider |
+| Pinky flex | A0 | ADC voltage divider |
 | Grip FSR | A7 | Analog-only input on Classic Nano |
 | Bluetooth module TXD | D2 | SoftwareSerial receive |
 | Bluetooth module RXD | D3 | SoftwareSerial transmit, protected divider |

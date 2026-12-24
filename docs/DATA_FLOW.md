@@ -90,4 +90,4 @@ By default, Android skips patient intake and `StorageService` saves timed exerci
 
 Host firmware tests exercise the real core and sketch with doubles for electrical and runtime boundaries. AddressSanitizer and UndefinedBehaviorSanitizer cover the exercised memory and arithmetic paths. Tests include malformed traffic, timer rollover, GPIO mapping, OLED failure and interrupted EEPROM saves.
 
-Flutter tests cover interleaved frames, request matching, command timeouts, calibration and freshness gates, patient capture, hand rendering and large-text layouts. The MySQL integration test exercises separate patient IDs, retried writes, reanalysis and the manual CSV. [Development checks](SETUP_GUIDE.md#development-checks)
+React unit tests cover interleaved frames, request matching, command timeouts, calibration and freshness gates, patient capture, hand rendering and responsive layouts. The MySQL integration test exercises separate patient IDs, retried writes, reanalysis and the manual CSV. [Development checks](SETUP_GUIDE.md#development-checks)

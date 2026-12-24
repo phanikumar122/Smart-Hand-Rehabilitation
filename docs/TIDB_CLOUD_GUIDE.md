@@ -160,10 +160,10 @@ On a first setup, leave both `TAILSCALE_ORIGIN` and `TAILSCALE_OPERATORS` empty 
 **PowerShell.** Finish any active captures and stop any older API process listening on port `8420`. Then build the website and start the API with the TiDB configuration. Keep this window open after it prints `Smart Glove is listening on http://127.0.0.1:8420`.
 
 ```powershell
-flutter pub get --enforce-lockfile
-flutter build web --no-web-resources-cdn
+npm ci
+npm run build
 npm --prefix server ci
-npm --prefix server run start:tidb
+npm start
 ```
 
 **Check.** On a first setup, run this in a second PowerShell window. The result should be `{"ok":true}`, which confirms that the API account can read all six tables. Then open the website in Chrome or Edge and confirm the Smart Glove screen loads. [Local website](http://127.0.0.1:8420/)
@@ -245,4 +245,4 @@ tailscale serve --bg http://127.0.0.1:8420 off
 tailscale serve status
 ```
 
-Stop the TiDB API with **Ctrl+C**. Start local MySQL and run `npm --prefix server start` from the repository root using the local `server/.env` configuration. Records created in TiDB stay there until you migrate them. [Local MySQL setup](SETUP_GUIDE.md#set-up-mysql)
+The default startup now always loads `server/.env.tidb`; it does not automatically fall back to local MySQL. Records created in TiDB stay there until you explicitly migrate them.

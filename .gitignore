@@ -1,24 +1,3 @@
-# Dart and Flutter
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
-build/
-coverage/
-doc/api/
-
-# Android generated and machine-specific files
-android/.gradle/
-android/.kotlin/
-android/.toolchains/
-android/captures/
-android/local.properties
-android/**/build/
-android/build/reports/
-android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
-
 # IDE and editor settings
 .idea/
 .vscode/
@@ -44,12 +23,20 @@ key.properties
 Thumbs.db
 desktop.ini
 
-# Build outputs and install packages
-*.apk
-*.aab
-*.ipa
+# Build outputs and editor state
+build/
+dist/
+coverage/
+doc/api/
+.cache/
+*.tsbuildinfo
+.21st/
 
 # Local database and API files
+node_modules/
+arduino/.build/
+playwright-report/
+test-results/
 server/node_modules/
 database/.local/
 database/exports/
